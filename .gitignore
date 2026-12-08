@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Python venv for report generator
+.venv/
+report/preview/
+report/pdf_pages/
+__pycache__/
