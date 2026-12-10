@@ -1,60 +1,65 @@
-import { CHAPTERS, TIPS, HERO, VILLAIN } from './data.js';
+import { CHAPTERS, TIPS, IMG, SCHOOL } from './data.js';
 
 /* ============================================================
-   Состояние
+   Иконки (эмодзи — рисуются системой, без лишних файлов)
    ============================================================ */
 
-const STORE_KEY = 'ia-safety-v1';
+const ICONS = {
+  lockOpen: '🔓', lock: '🔒', key: '🔑', keyboard: '⌨️', calendar: '📅',
+  oneKey: '🗝️', vault: '🗄️', notes: '📝', cake: '🎂', code: '🔢',
+  shield: '🛡️', question: '❓', phone: '📞', envelope: '✉️', trash: '🗑️',
+  chat: '💬', link: '🔗', camera: '📷', cross: '❌', hourglass: '⏳',
+  house: '🏠', pin: '📍', book: '📚', id: '🪪', cat: '🐱', clock: '⏰',
+  eye: '👁️', person: '👤', people: '👥', ear: '👂', phoneOff: '📵',
+  redial: '🔁', moneyAway: '💸', coin: '🪙', download: '⬇️', forward: '➡️',
+  eyeOff: '🙈', heart: '💚', report: '🚩', block: '⛔', swords: '⚔️',
+  bell: '🔔', star: '⭐', note: '🎵', leaf: '🌿', folder: '📁', spam: '🚫',
+  inboks: '📥', check: '✅', brain: '🧠', eyeGlasses: '👓', target: '🎯',
+};
 
-const defaultState = () => ({
-  progress: {},          // id -> { best: число верных, score: число, done: true }
-  totalScore: 0,
-});
+const icon = (name) => ICONS[name] || '✨';
+
+/* ============================================================
+   Состояние и прогресс
+   ============================================================ */
+
+const STORE_KEY = 'ia-safety-v2';
+const defaultState = () => ({ progress: {}, totalScore: 0 });
 
 let state = loadState();
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    return { ...defaultState(), ...parsed };
-  } catch {
-    return defaultState();
-  }
+    return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+  } catch { return defaultState(); }
 }
-
 function saveState() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* приватный режим */ }
 }
 
-// «Щит знаний» — доля верных ответов по всем заданиям
-function shieldPercent() {
-  const all = CHAPTERS.reduce((n, c) => n + c.tasks.length, 0);
-  const correct = CHAPTERS.reduce((n, c) => n + (state.progress[c.id]?.best || 0), 0);
-  return Math.round((correct / all) * 100);
-}
-
 const isDone = (id) => Boolean(state.progress[id]?.done);
+const totalTasks = CHAPTERS.reduce((n, c) => n + c.tasks.length, 0);
 
+function shieldPercent() {
+  const correct = CHAPTERS.reduce((n, c) => n + (state.progress[c.id]?.best || 0), 0);
+  return Math.round((correct / totalTasks) * 100);
+}
 function chapterUnlocked(index) {
   const ch = CHAPTERS[index];
   if (!ch) return false;
   if (ch.boss) return CHAPTERS.filter((c) => !c.boss).every((c) => isDone(c.id));
-  return true; // обычные главы доступны всегда
+  return true;
 }
 
-/* ============================================================
-   Игровая сессия
-   ============================================================ */
-
-let session = null; // { chapter, index, correct, score, lives, answered }
+let session = null;
 
 /* ============================================================
-   Утилиты
+   Утилиты DOM
    ============================================================ */
 
-const $ = (sel) => document.querySelector(sel);
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
 const screens = {
   cover: $('#screen-cover'),
   map: $('#screen-map'),
@@ -65,13 +70,12 @@ const screens = {
 };
 
 function show(name) {
-  Object.entries(screens).forEach(([key, el]) => { el.hidden = key !== name; });
+  Object.entries(screens).forEach(([k, el]) => { el.hidden = k !== name; });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 const hud = $('#hud');
-
-function setHud({ chapter, step, total, score, lives }) {
+function setHud({ chapter, step, total, score, lives } = {}) {
   hud.hidden = false;
   if (chapter != null) $('#hud-chapter').textContent = chapter;
   if (step != null && total) $('#hud-fill').style.width = `${(step / total) * 100}%`;
@@ -81,7 +85,7 @@ function setHud({ chapter, step, total, score, lives }) {
     livesEl.hidden = true;
   } else {
     livesEl.hidden = false;
-    livesEl.textContent = '❤'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives));
+    livesEl.textContent = '❤'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives));
   }
 }
 
@@ -91,19 +95,53 @@ function toast(text) {
   el.textContent = text;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 /* ============================================================
-   Заставка и карта
+   Звук (WebAudio, без файлов)
    ============================================================ */
 
-function renderCover() {
-  const started = Object.keys(state.progress).length > 0;
-  $('#btn-continue').hidden = !started;
-  if (started) $('#btn-start').textContent = 'Начать заново →';
-  hud.hidden = true;
-  show('cover');
+const audio = {
+  ctx: null,
+  on: localStorage.getItem('ia-sound') !== 'off',
+  ensure() {
+    if (!this.on) return null;
+    try {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return this.ctx;
+    } catch { return null; }
+  },
+  tone(freq, start, dur, type = 'sine', gain = 0.05) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+    g.gain.setValueAtTime(0, ctx.currentTime + start);
+    g.gain.linearRampToValueAtTime(gain, ctx.currentTime + start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(ctx.currentTime + start);
+    osc.stop(ctx.currentTime + start + dur + 0.02);
+  },
+  click() { this.tone(520, 0, 0.07, 'triangle', 0.03); },
+  ok() { this.tone(660, 0, 0.12, 'sine', 0.05); this.tone(880, 0.09, 0.16, 'sine', 0.045); this.tone(1180, 0.19, 0.22, 'sine', 0.035); },
+  bad() { this.tone(240, 0, 0.16, 'sawtooth', 0.035); this.tone(180, 0.12, 0.22, 'sawtooth', 0.03); },
+  ping() { this.tone(760, 0, 0.09, 'sine', 0.03); this.tone(1020, 0.08, 0.12, 'sine', 0.025); },
+  ring() { this.tone(440, 0, 0.25, 'sine', 0.035); this.tone(520, 0.28, 0.25, 'sine', 0.03); },
+};
+
+function soundToggleUI() {
+  const btn = $('#btn-sound');
+  if (!btn) return;
+  btn.textContent = audio.on ? '🔊' : '🔇';
+  btn.setAttribute('aria-pressed', String(audio.on));
+  btn.title = audio.on ? 'Выключить звук' : 'Включить звук';
 }
 
 function accentVars(accent) {
@@ -119,6 +157,22 @@ function accentVars(accent) {
   return `--c:${c};--cl:${cl}`;
 }
 
+/* ============================================================
+   Заставка
+   ============================================================ */
+
+function renderCover() {
+  const started = Object.keys(state.progress).length > 0;
+  $('#btn-continue').hidden = !started;
+  $('#btn-start').textContent = started ? 'Начать заново →' : 'Играть →';
+  hud.hidden = true;
+  show('cover');
+}
+
+/* ============================================================
+   Карта миссий
+   ============================================================ */
+
 function renderMap() {
   hud.hidden = true;
   const grid = $('#map-grid');
@@ -132,15 +186,23 @@ function renderMap() {
     card.className = `map-card ${done ? 'done' : ''} ${unlocked ? '' : 'locked'} ${ch.boss ? 'boss' : ''}`;
     card.style.cssText = accentVars(ch.accent);
     card.disabled = !unlocked;
+    card.setAttribute('aria-label', `${ch.title}. ${done ? 'Пройдено' : unlocked ? 'Открыто' : 'Закрыто'}`);
+
+    const status = done ? '✓ пройдено' : unlocked ? (ch.boss ? 'финал' : 'открыто') : 'закрыто';
     card.innerHTML = `
-      <div class="mc-top">
-        <span class="mc-badge">${ch.badge}</span>
-        <span class="mc-status">${done ? '✓ пройдено' : unlocked ? 'открыто' : '🔒 закрыто'}</span>
+      <div class="map-thumb">
+        <img src="${ch.scene}" alt="">
+        <span class="mc-num">${ch.boss ? '🦊' : ch.number}</span>
+        <span class="mc-status">${status}</span>
+        ${unlocked ? '' : '<div class="lock-overlay">🔒</div>'}
       </div>
-      <h3>${ch.boss ? '' : `${ch.number}. `}${ch.title}</h3>
-      <p class="mc-sub">${ch.subtitle}</p>
-      <span class="mc-score">${done ? `Лучший результат: ${state.progress[ch.id].best} из ${ch.tasks.length}` : `${ch.tasks.length} заданий`}</span>
-    `;
+      <div class="map-body">
+        <h3>${ch.title}</h3>
+        <p class="mc-sub">${ch.subtitle}</p>
+        <span class="mc-score">${done
+          ? `Лучший результат: ${state.progress[ch.id].best} из ${ch.tasks.length}`
+          : `${ch.tasks.length} задани${ch.tasks.length === 1 ? 'е' : ch.tasks.length < 5 ? 'я' : 'й'}`}</span>
+      </div>`;
     card.addEventListener('click', () => startChapter(i));
     grid.appendChild(card);
   });
@@ -159,12 +221,17 @@ function renderMap() {
 let storyIdx = 0;
 let storyChapter = null;
 
-function playStory(chapterIndex) {
-  const ch = CHAPTERS[chapterIndex];
-  storyChapter = ch;
+function startChapter(index) {
+  const ch = CHAPTERS[index];
+  session = { chapterIndex: index, chapter: ch, index: 0, correct: 0, score: 0, lives: ch.boss ? 3 : null };
   storyIdx = 0;
-  setHud({ chapter: `${ch.boss ? 'Финал' : `Глава ${ch.number}`} · ${ch.title}`, step: 0, total: ch.tasks.length, score: session?.score ?? state.totalScore, lives: ch.boss ? (session?.lives ?? 3) : null });
+  storyChapter = ch;
+  $('#story-scene').src = ch.scene;
   show('story');
+  setHud({
+    chapter: `${ch.boss ? 'Финал' : `Миссия ${ch.number}`} · ${ch.title}`,
+    step: 0, total: ch.tasks.length, score: session.score, lives: ch.boss ? session.lives : null,
+  });
   renderStoryLine();
 }
 
@@ -172,12 +239,11 @@ function renderStoryLine() {
   const ch = storyChapter;
   const line = ch.story[storyIdx];
   const villain = line.speaker.includes('Лис');
-  const card = $('.story-card');
-  card.classList.toggle('is-villain', villain);
 
+  $('.story-card').classList.toggle('is-villain', villain);
   const portrait = $('#story-portrait');
   portrait.classList.toggle('villain', villain);
-  portrait.innerHTML = `<img src="${villain ? VILLAIN : HERO}" alt="${line.speaker}">`;
+  portrait.innerHTML = `<img src="${villain ? IMG.villain : IMG.hero}" alt="${line.speaker}">`;
 
   $('#story-speaker').textContent = line.speaker;
   const textEl = $('#story-text');
@@ -186,56 +252,44 @@ function renderStoryLine() {
   void textEl.offsetWidth;
   textEl.style.animation = 'fadeUp .3s both';
 
-  $('#btn-story-next').textContent = storyIdx === ch.story.length - 1 ? 'К заданиям →' : 'Дальше →';
+  $('#btn-story-next').textContent = storyIdx === ch.story.length - 1 ? 'К заданию →' : 'Дальше →';
 }
 
 function nextStoryLine() {
+  if (!storyChapter) return;
   storyIdx += 1;
-  if (storyIdx < storyChapter.story.length) {
-    renderStoryLine();
-  } else {
-    renderTask();
-  }
+  if (storyIdx < storyChapter.story.length) renderStoryLine();
+  else renderTask();
 }
 
 /* ============================================================
-   Главы и задания
+   Рендер задания
    ============================================================ */
 
-function startChapter(index) {
-  const ch = CHAPTERS[index];
-  session = {
-    chapterIndex: index,
-    chapter: ch,
-    index: 0,
-    correct: 0,
-    score: 0,
-    lives: ch.boss ? 3 : null,
-    answers: [],
-  };
-  playStory(index);
-}
+function currentTask() { return session.chapter.tasks[session.index]; }
 
-function currentTask() {
-  return session.chapter.tasks[session.index];
-}
+const TYPE_LABEL = {
+  choice: 'Выбор ответа', password: 'Практика', inbox: 'Почта',
+  chat: 'Переписка', call: 'Звонок', audit: 'Мой профиль',
+};
 
 function renderTask() {
   const ch = session.chapter;
   const task = currentTask();
 
   setHud({
-    chapter: `${ch.boss ? 'Финал' : `Глава ${ch.number}`} · ${ch.title}`,
-    step: session.index,
-    total: ch.tasks.length,
-    score: session.score,
-    lives: session.lives,
+    chapter: `${ch.boss ? 'Финал' : `Миссия ${ch.number}`} · ${ch.title}`,
+    step: session.index, total: ch.tasks.length,
+    score: session.score, lives: session.lives,
   });
 
   $('#task-count').textContent = `Задание ${session.index + 1} из ${ch.tasks.length}`;
-  const typeNames = { choice: 'Выбор ответа', password: 'Практика', sort: 'Сортировка', multi: 'Мультивыбор' };
-  $('#task-type').textContent = typeNames[task.type] || 'Задание';
+  $('#task-type').textContent = TYPE_LABEL[task.type] || 'Задание';
   $('#task-title').textContent = task.title;
+
+  const qEl = $('#task-question');
+  qEl.textContent = task.question || '';
+  qEl.hidden = !task.question;
 
   const body = $('#task-body');
   body.innerHTML = '';
@@ -243,190 +297,427 @@ function renderTask() {
   const fb = $('#task-feedback');
   fb.hidden = true;
   fb.className = 'task-feedback';
-  const checkBtn = $('#btn-check');
-  checkBtn.hidden = true;
-  checkBtn.disabled = false;
-  checkBtn.onclick = null;
+
+  const check = $('#btn-check');
+  check.hidden = true;
+  check.disabled = false;
+  check.onclick = null;
   $('#btn-next').hidden = true;
 
-  if (task.question) {
-    const q = document.createElement('p');
-    q.className = 'task-question';
-    q.textContent = task.question;
-    body.appendChild(q);
-  }
-
-  if (task.quote) {
-    body.appendChild(buildQuote(task));
-  }
-
-  if (task.type === 'choice') buildChoice(task, body);
-  else if (task.type === 'password') buildPassword(task, body);
-  else if (task.type === 'sort') buildSort(task, body);
-  else if (task.type === 'multi') buildMulti(task, body);
+  ({ choice: buildChoice, password: buildPassword, inbox: buildInbox, chat: buildChat, call: buildCall, audit: buildAudit })[task.type]?.(task, body);
 
   show('task');
 }
 
-function buildQuote(task) {
-  const wrap = document.createElement('div');
-  wrap.className = 'quote-card';
-  wrap.innerHTML = `
-    <img src="${VILLAIN}" alt="">
-    <div>
-      <p class="qc-name">${task.speaker || 'Незнакомец'}</p>
-      <p class="qc-text">${task.quote}</p>
-    </div>`;
-  return wrap;
+/* базовый конструктор варианта с иконкой */
+function makeOption({ text, iconName, tint, buildIcon }) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'option';
+  const ic = document.createElement('span');
+  ic.className = 'opt-icon';
+  if (tint) ic.style.setProperty('--tint', tint);
+  ic.textContent = buildIcon ? '' : icon(iconName);
+  if (buildIcon) ic.appendChild(buildIcon());
+  const label = document.createElement('span');
+  label.textContent = text;
+  btn.append(ic, label);
+  return btn;
 }
 
-/* ── выбор одного ответа ── */
+/* ── выбор варианта ── */
 function buildChoice(task, body) {
   const list = document.createElement('div');
-  list.className = 'options';
-  const keys = ['А', 'Б', 'В', 'Г', 'Д'];
+  list.className = 'options grid2';
 
-  task.options.forEach((opt, i) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'option';
-    btn.innerHTML = `<span class="option-key">${keys[i]}</span><span>${opt.text}</span>`;
+  task.options.forEach((opt) => {
+    const btn = makeOption({ text: opt.text, iconName: opt.icon });
     btn.addEventListener('click', () => {
       if (list.dataset.locked) return;
       list.dataset.locked = '1';
-      const isRight = opt.correct;
       [...list.children].forEach((el, j) => {
         el.classList.add('locked');
         if (task.options[j].correct) el.classList.add('correct');
       });
-      if (!isRight) btn.classList.add('wrong');
-
-      const correctOpt = task.options.find((o) => o.correct);
-      const msg = isRight ? opt.feedback : `${opt.feedback} Правильный ответ: «${correctOpt.text}». ${correctOpt.feedback}`;
-      finishTask(isRight, msg, list);
+      if (!opt.correct) btn.classList.add('wrong');
+      const right = task.options.find((o) => o.correct);
+      const msg = opt.correct ? opt.feedback : `${opt.feedback} Верный ответ: «${right.text}». ${right.feedback}`;
+      finishTask(Boolean(opt.correct), msg);
     });
     list.appendChild(btn);
   });
-
   body.appendChild(list);
 }
 
-/* ── мультивыбор ── */
-function buildMulti(task, body) {
-  if (task.hint) {
-    const h = document.createElement('p');
-    h.className = 'task-hint';
-    h.textContent = task.hint;
-    body.appendChild(h);
-  }
+/* ── почта ── */
+function buildInbox(task, body) {
+  const wrap = document.createElement('div');
+  wrap.className = 'inbox';
+  wrap.innerHTML = `
+    <div class="inbox-bar">
+      <span class="dots"><i></i><i></i><i></i></span>
+      <span>Входящие Иа</span>
+      <span class="ib-count">${task.letters.length} писем</span>
+    </div>`;
 
-  const list = document.createElement('div');
-  list.className = 'multi options';
-  const chosen = new Set();
+  const judged = new Map();
 
-  task.options.forEach((opt, i) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'option';
-    btn.innerHTML = `<span class="check-box">✓</span><span>${opt.text}</span>`;
-    btn.addEventListener('click', () => {
-      if (list.dataset.locked) return;
-      if (chosen.has(i)) {
-        chosen.delete(i);
-        btn.classList.remove('selected');
-      } else {
-        chosen.add(i);
-        btn.classList.add('selected');
-      }
+  task.letters.forEach((letter, idx) => {
+    const mail = document.createElement('div');
+    mail.className = 'mail';
+    mail.innerHTML = `
+      <div class="mail-avatar">${letter.phish ? '✉️' : '📄'}</div>
+      <div class="mail-main">
+        <div class="mail-from"><b>${letter.from}</b><span>${letter.email}</span></div>
+        <p class="mail-subject">${letter.subject}</p>
+        <p class="mail-preview">${letter.body}</p>
+        <div class="mail-more" hidden>
+          <p class="mail-body">${letter.body}</p>
+          ${letter.link ? `<span class="mail-link">🔗 ${letter.link}</span>` : ''}
+          <div class="mail-state">
+            <button class="judge j-ok" data-v="read" type="button">📖 Можно читать</button>
+            <button class="judge j-spam" data-v="spam" type="button">🎣 В спам</button>
+          </div>
+        </div>
+      </div>`;
+
+    mail.addEventListener('click', (e) => {
+      if (e.target.closest('.judge') || mail.classList.contains('done')) return;
+      mail.classList.toggle('open');
+      mail.querySelector('.mail-more').hidden = !mail.classList.contains('open');
     });
-    list.appendChild(btn);
+
+    mail.querySelectorAll('.judge').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (mail.classList.contains('done')) return;
+        audio.click();
+        mail.classList.add('done');
+        const answeredSpam = btn.dataset.v === 'spam';
+        const right = answeredSpam === letter.phish;
+        mail.querySelector('.mail-state').remove();
+        const verdict = document.createElement('div');
+        verdict.className = `mail-verdict ${right ? 'good' : 'bad'}`;
+        verdict.innerHTML = `<b>${right ? '✓ Верно' : `✗ Ошибка — это ${letter.phish ? 'фишинг' : 'обычное письмо'}`}</b>${letter.feedback}`;
+        mail.querySelector('.mail-more').appendChild(verdict);
+        mail.classList.add('open');
+        mail.querySelector('.mail-more').hidden = false;
+        mail.querySelector('.mail-avatar').textContent = right ? '✅' : '❌';
+
+        judged.set(idx, right);
+        const check = $('#btn-check');
+        check.hidden = judged.size < task.letters.length;
+        check.disabled = judged.size < task.letters.length;
+      });
+    });
+
+    wrap.appendChild(mail);
   });
-  body.appendChild(list);
+
+  body.appendChild(wrap);
 
   const check = $('#btn-check');
-  check.hidden = false;
-  check.textContent = 'Проверить';
-  const handler = () => {
-    if (list.dataset.locked) return;
-    list.dataset.locked = '1';
-    check.hidden = true;
-
-    let allRight = true;
-    let firstWrongFeedback = '';
-    task.options.forEach((opt, i) => {
-      const el = list.children[i];
-      el.classList.add('selected');
-      el.classList.add('locked');
-      const picked = chosen.has(i);
-      if (opt.correct) {
-        el.classList.add('correct');
-        if (!picked) {
-          allRight = false;
-          if (!firstWrongFeedback) firstWrongFeedback = `Пропущено: ${opt.text}. ${opt.feedback}`;
-        }
-      } else if (picked) {
-        allRight = false;
-        el.classList.add('wrong');
-        el.classList.remove('correct');
-        if (!firstWrongFeedback) firstWrongFeedback = opt.feedback;
-      } else {
-        el.classList.add('dim');
-      }
-    });
-
-    const rightCount = task.options.filter((o) => o.correct).length;
-    const fb = allRight
-      ? `Точно отмечено: все ${rightCount} опасных пункта. Остальное публиковать не страшно.`
-      : firstWrongFeedback;
-    finishTask(allRight, fb, list);
+  check.hidden = true;
+  check.disabled = true;
+  check.textContent = 'Проверить почту';
+  check.onclick = () => {
+    const right = [...judged.values()].filter(Boolean).length;
+    finishTask(right === task.letters.length, `Разобрано верно ${right} из ${task.letters.length}. Смотри на адрес отправителя, домен ссылки и тон письма.`);
   };
-  check.onclick = handler;
 }
 
-/* ── пароль ── */
-const WEAK_PARTS = ['123456', '12345', 'qwerty', 'йцукен', 'password', 'пароль', 'admin', 'qazwsx', '111111', 'qwertyuiop', 'iloveyou', '12345678'];
+/* ── переписка ── */
+function buildChat(task, body) {
+  const phone = document.createElement('div');
+  phone.className = 'phone';
+  const av = task.contact.avatar === 'villain'
+    ? `<img src="${IMG.villain}" alt="">`
+    : (task.contact.emoji || '👤');
+
+  phone.innerHTML = `
+    <div class="phone-screen">
+      <div class="phone-head">
+        <div class="ph-av">${av}</div>
+        <div><b>${task.contact.name}</b><span>${task.contact.sub}</span></div>
+        <span class="ph-signal">📶 🔋</span>
+      </div>
+      <div class="chat-thread"></div>
+      <div class="chat-replies"></div>
+    </div>`;
+  body.appendChild(phone);
+
+  const thread = phone.querySelector('.chat-thread');
+  const repliesBox = phone.querySelector('.chat-replies');
+  let idx = 0;
+
+  const addBubble = (text, who = 'them') => {
+    const b = document.createElement('div');
+    b.className = `bubble ${who === 'me' ? 'me' : ''}`;
+    b.textContent = text;
+    thread.appendChild(b);
+    thread.scrollTop = thread.scrollHeight;
+    return b;
+  };
+
+  const showReplies = () => {
+    repliesBox.innerHTML = '';
+    task.replies.forEach((rep) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'reply';
+      btn.innerHTML = `<span class="opt-icon">${icon(rep.icon)}</span><span>${rep.text}</span>`;
+      btn.addEventListener('click', async () => {
+        if (repliesBox.querySelector('.locked')) return;
+        repliesBox.querySelectorAll('.reply').forEach((r) => {
+          r.classList.add('locked');
+          if (task.replies.find((x) => x.text === r.lastElementChild.textContent)?.correct) r.classList.add('correct');
+        });
+        btn.classList.add(rep.correct ? 'correct' : 'wrong');
+        addBubble(rep.text, 'me');
+
+        const typing = addBubble('печатает…', 'them');
+        typing.classList.add('typing');
+        await sleep(700);
+        typing.remove();
+
+        const last = task.intro[task.intro.length - 1]?.text || '';
+        let reply;
+        if (rep.correct) {
+          reply = task.reaction || 'Ладно, пока.';
+        } else {
+          reply = last;
+        }
+        const r = addBubble(reply, 'them');
+        r.classList.add(rep.correct ? 'reaction-ok' : 'reaction-bad');
+
+        finishTask(rep.correct, rep.feedback);
+      });
+      repliesBox.appendChild(btn);
+    });
+  };
+
+  const playIntro = async () => {
+    for (const line of task.intro) {
+      const typing = addBubble('печатает…');
+      typing.classList.add('typing');
+      await sleep(650);
+      typing.remove();
+      addBubble(line.text);
+      audio.ping();
+    }
+    if (task.prompt) {
+      const hint = document.createElement('p');
+      hint.className = 'task-question';
+      hint.style.cssText = 'margin:6px 0 0;font-size:13px;text-align:center;';
+      hint.textContent = task.prompt;
+      repliesBox.before(hint);
+    }
+    showReplies();
+  };
+  playIntro();
+}
+
+/* ── звонок ── */
+function buildCall(task, body) {
+  const ui = document.createElement('div');
+  ui.className = 'call-ui';
+  ui.innerHTML = `
+    <div class="call-av">👤</div>
+    <div class="call-name">${task.caller}</div>
+    <div class="call-sub">${task.callerSub}</div>
+    <div class="call-status" id="call-status">входящий вызов…</div>
+    <div class="captions"></div>
+    <div class="call-actions"></div>`;
+  body.appendChild(ui);
+
+  const captions = ui.querySelector('.captions');
+  const actions = ui.querySelector('.call-actions');
+  const status = ui.querySelector('#call-status');
+
+  const addCaption = (text) => {
+    const c = document.createElement('div');
+    c.className = 'caption';
+    c.innerHTML = `<b>Незнакомец:</b> ${text}`;
+    captions.appendChild(c);
+  };
+
+  const showActions = () => {
+    status.textContent = 'что будешь делать?';
+    task.actions.forEach((act) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'call-btn';
+      btn.innerHTML = `<span class="opt-icon">${icon(act.icon)}</span><span>${act.text}</span>`;
+      btn.addEventListener('click', () => {
+        if (actions.dataset.locked) return;
+        actions.dataset.locked = '1';
+        actions.querySelectorAll('.call-btn').forEach((b) => {
+          b.classList.add('locked');
+          const t = b.lastElementChild.textContent;
+          if (task.actions.find((a) => a.text === t)?.correct) b.classList.add('correct');
+        });
+        btn.classList.add(act.correct ? 'correct' : 'wrong');
+        status.textContent = act.correct ? 'вызов завершён' : 'разговор продолжается…';
+        finishTask(act.correct, act.feedback);
+      });
+      actions.appendChild(btn);
+    });
+  };
+
+  (async () => {
+    await sleep(400);
+    audio.ring();
+    for (const line of task.script) {
+      addCaption(line);
+      audio.ping();
+      await sleep(1000);
+    }
+    showActions();
+  })();
+}
+
+/* ── аудит профиля ── */
+function buildAudit(task, body) {
+  const profile = document.createElement('div');
+  profile.className = 'profile';
+  profile.innerHTML = `
+    <div class="profile-cover">
+      <div class="profile-av"><img src="${IMG.hero}" alt="Ослик Иа"></div>
+    </div>
+    <div class="profile-name"><b>Ослик Иа</b><span>открытый профиль · видят все</span></div>
+    <div class="profile-grid"></div>`;
+  body.appendChild(profile);
+
+  const grid = profile.querySelector('.profile-grid');
+  const flagged = new Set();
+
+  task.items.forEach((it, i) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'pcard';
+    card.innerHTML = `
+      <span class="pcheck">✓</span>
+      <span class="opt-icon">${icon(it.icon)}</span>
+      <b>${it.label}</b>
+      <span>${it.text}</span>`;
+    card.addEventListener('click', () => {
+      if (grid.dataset.locked) return;
+      if (flagged.has(i)) {
+        flagged.delete(i);
+        card.classList.remove('hidden-risk');
+      } else {
+        flagged.add(i);
+        card.classList.add('hidden-risk');
+      }
+      const check = $('#btn-check');
+      check.hidden = flagged.size === 0;
+      check.disabled = flagged.size === 0;
+    });
+    grid.appendChild(card);
+  });
+
+  const check = $('#btn-check');
+  check.hidden = true;
+  check.textContent = 'Проверить профиль';
+  check.onclick = () => {
+    grid.dataset.locked = '1';
+    let ok = true;
+    task.items.forEach((it, i) => {
+      const card = grid.children[i];
+      card.classList.add('judged');
+      const picked = flagged.has(i);
+      if (it.risky && picked) card.classList.add('ok');
+      else if (it.risky && !picked) { card.classList.add('missed'); ok = false; }
+      else if (!it.risky && picked) { card.classList.add('bad'); ok = false; }
+    });
+    const missed = task.items.filter((it, i) => it.risky && !flagged.has(i)).length;
+    const extra = task.items.filter((it, i) => !it.risky && flagged.has(i)).length;
+    const msg = ok
+      ? 'Все опасные данные спрятаны. Адрес, геометку, документы и телефон не публикуем — и точка.'
+      : `${missed ? `Не спрятано опасного: ${missed}. ` : ''}${extra ? `Зря скрыто безопасных: ${extra}. ` : ''}Опасно публиковать адрес, геометку, документы, телефон и расписание.`;
+    finishTask(ok, msg);
+  };
+}
+
+/* ── пароль: лаборатория ── */
+const WEAK_PARTS = ['123456', '12345', 'qwerty', 'йцукен', 'password', 'пароль', 'admin', 'qazwsx', '111111', 'iloveyou', '12345678', '1234567890'];
+
+function crackTime(pw) {
+  // грубая оценка: перебор с ~10 млрд попыток/сек (современный кластер)
+  let pool = 0;
+  if (/[a-zа-яё]/.test(pw)) pool += 26;
+  if (/[A-ZА-ЯЁ]/.test(pw)) pool += 26;
+  if (/\d/.test(pw)) pool += 10;
+  if (/[^\wа-яёА-ЯЁ]/.test(pw)) pool += 30;
+  if (!pw.length) return { text: '—', cls: '', ico: '⏳' };
+
+  const simple = WEAK_PARTS.some((w) => pw.toLowerCase().replace(/[\s\-_]/g, '').includes(w));
+  if (simple) return { text: 'меньше секунды', cls: 'warn', ico: '💀' };
+
+  let combos = Math.pow(Math.max(pool, 2), pw.length);
+  if (/^\d+$/.test(pw)) combos = Math.pow(10, pw.length);
+  const seconds = combos / 1e10;
+
+  const units = [
+    [1, 'меньше секунды', '💀', 'warn'],
+    [60, `${Math.round(seconds)} сек`, '😬', 'warn'],
+    [3600, `${Math.round(seconds / 60)} мин`, '😬', 'warn'],
+    [86400, `${Math.round(seconds / 3600)} ч`, '🙂', 'mid'],
+    [2592000, `${Math.round(seconds / 86400)} дн`, '🙂', 'mid'],
+    [31536000, `${Math.round(seconds / 2592000)} мес`, '💪', 'mid'],
+    [31536000 * 1000, `${Math.round(seconds / 31536000)} лет`, '🛡️', 'good'],
+    [Infinity, 'тысячи лет', '🛡️', 'good'],
+  ];
+  for (const [limit, text, ico, cls] of units) {
+    if (seconds < limit) return { text, cls, ico };
+  }
+  return { text: 'тысячи лет', cls: 'good', ico: '🛡️' };
+}
 
 function buildPassword(task, body) {
-  const field = document.createElement('div');
-  field.className = 'pw-field';
-  field.innerHTML = `
-    <input id="pw-input" type="text" autocomplete="off" spellcheck="false" placeholder="${task.placeholder || ''}" aria-label="Пароль">
-    <button class="pw-eye" type="button" id="pw-eye" title="Показать/скрыть">👁️</button>`;
-  body.appendChild(field);
-
-  const meter = document.createElement('div');
-  meter.className = 'pw-meter';
-  meter.innerHTML = '<div id="pw-bar"></div>';
-  body.appendChild(meter);
+  const lab = document.createElement('div');
+  lab.className = 'lab';
+  lab.innerHTML = `
+    <div class="pw-field">
+      <input id="pw-input" type="text" autocomplete="off" spellcheck="false" placeholder="${task.placeholder || ''}" aria-label="Пароль">
+      <button class="pw-eye" type="button" id="pw-eye" title="Показать или скрыть">👁️</button>
+    </div>
+    <ul class="pw-checks"></ul>
+    <div class="crack">
+      <span class="cr-ico">⏳</span>
+      <div class="cr-txt">
+        <div class="cr-label">Хакеру понадобится</div>
+        <div class="cr-time" id="cr-time">введи пароль</div>
+      </div>
+    </div>`;
+  body.appendChild(lab);
 
   const checks = [
-    { id: 'len', text: 'Длина — не меньше 12 символов', test: (v) => v.length >= 12 },
-    { id: 'case', text: 'Есть заглавные и строчные буквы', test: (v) => /[a-zа-яё]/.test(v) && /[A-ZА-ЯЁ]/.test(v) },
-    { id: 'num', text: 'Есть хотя бы одна цифра', test: (v) => /\d/.test(v) },
-    { id: 'sym', text: 'Есть символ: ! @ # $ % - _ ?', test: (v) => /[!@#$%^&*\-_?.,+*=()]/.test(v) },
-    { id: 'uniq', text: 'Нет простых слов и последовательностей', test: (v) => {
+    { id: 'len', text: '12+ символов', test: (v) => v.length >= 12 },
+    { id: 'case', text: 'Строчные и заглавные', test: (v) => /[a-zа-яё]/.test(v) && /[A-ZА-ЯЁ]/.test(v) },
+    { id: 'num', text: 'Цифра', test: (v) => /\d/.test(v) },
+    { id: 'sym', text: 'Символ ! @ # - _ ?', test: (v) => /[!@#%^&*\-_?.,+*=()$]/.test(v) },
+    { id: 'uniq', text: 'Без простых слов', test: (v) => {
       const low = v.toLowerCase().replace(/[\s\-_]/g, '');
-      if (!low) return false;
-      return !WEAK_PARTS.some((w) => low.includes(w));
+      return Boolean(low) && !WEAK_PARTS.some((w) => low.includes(w));
     } },
   ];
 
-  const ul = document.createElement('ul');
-  ul.className = 'pw-checks';
+  const ul = lab.querySelector('.pw-checks');
   ul.innerHTML = checks.map((c) => `<li data-id="${c.id}"><span class="ck">•</span>${c.text}</li>`).join('');
-  body.appendChild(ul);
 
-  const input = field.querySelector('#pw-input');
-  const bar = meter.querySelector('#pw-bar');
-  const eye = field.querySelector('#pw-eye');
+  const input = lab.querySelector('#pw-input');
+  const eye = lab.querySelector('#pw-eye');
+  const crack = lab.querySelector('.crack');
+  const crackTimeEl = lab.querySelector('#cr-time');
+  const crackIco = lab.querySelector('.cr-ico');
+  const pwState = { passed: 0 };
 
   eye.addEventListener('click', () => {
     input.type = input.type === 'text' ? 'password' : 'text';
     eye.textContent = input.type === 'text' ? '👁️' : '🙈';
     input.focus();
   });
-
-  const pwState = { passed: 0 };
 
   const evaluate = () => {
     const value = input.value;
@@ -440,11 +731,14 @@ function buildPassword(task, body) {
     });
     pwState.passed = passed;
 
-    const pct = (passed / checks.length) * 100;
-    bar.style.width = `${pct}%`;
-    bar.style.background = passed <= 2 ? 'var(--bad)' : passed <= 3 ? '#e2a53c' : 'var(--ok)';
-    $('#btn-check').hidden = false;
-    $('#btn-check').disabled = input.value.length === 0;
+    const est = crackTime(value);
+    crack.className = `crack ${est.cls}`;
+    crackTimeEl.textContent = est.text;
+    crackIco.textContent = est.ico;
+
+    const check = $('#btn-check');
+    check.hidden = false;
+    check.disabled = value.length === 0;
   };
 
   input.addEventListener('input', evaluate);
@@ -452,100 +746,43 @@ function buildPassword(task, body) {
   const check = $('#btn-check');
   check.hidden = false;
   check.disabled = true;
-  check.textContent = 'Проверить пароль';
+  check.textContent = 'Проверить ключ';
   check.onclick = () => {
     check.hidden = true;
     input.disabled = true;
+    eye.disabled = true;
     const ok = pwState.passed >= 4;
     const msg = ok
-      ? `Отличный ключ: ${pwState.passed} из 5 признаков надёжности. Такой пароль и запоминается фразой, и подбирается крайне тяжело.`
-      : `Пока ${pwState.passed} из 5. Добавь длину и символы либо собери пароль из трёх несвязанных слов — получится крепкая фраза.`;
-    finishTask(ok, msg, body);
+      ? `Крепкий ключ: ${pwState.passed} из 5 признаков. Хакеру понадобится ${crackTimeEl.textContent}.`
+      : `Пока ${pwState.passed} из 5. Добавь длину и символы или собери пароль из трёх несвязанных слов.`;
+    finishTask(ok, msg);
   };
   evaluate();
 }
 
-/* ── сортировка ── */
-function buildSort(task, body) {
-  const items = task.items.map((it) => ({ ...it, picked: null }));
-  const container = document.createElement('div');
-  const labels = Object.fromEntries(task.buckets.map((b) => [b.id, b]));
+/* ============================================================
+   Завершение задания
+   ============================================================ */
 
-  items.forEach((item, idx) => {
-    const card = document.createElement('div');
-    card.className = 'sort-item';
-    card.style.animationDelay = `${idx * 45}ms`;
-    card.innerHTML = `
-      <p class="si-from"><span class="dot"></span>${item.from}</p>
-      <p class="si-text">${item.text}</p>
-      <div class="sort-btns">
-        ${task.buckets.map((b) => `<button class="sort-btn" type="button" data-bucket="${b.id}">${b.emoji} ${b.label}</button>`).join('')}
-      </div>`;
-    card.querySelectorAll('.sort-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (card.classList.contains('sort-item-judged')) return;
-        card.querySelectorAll('.sort-btn').forEach((b) => b.classList.remove('on-safe', 'on-phish'));
-        btn.classList.add(btn.dataset.bucket === 'safe' ? 'on-safe' : 'on-phish');
-        item.picked = btn.dataset.bucket;
-        $('#btn-check').hidden = !items.every((x) => x.picked);
-      });
-    });
-    container.appendChild(card);
-  });
-
-  body.appendChild(container);
-
-  const check = $('#btn-check');
-  check.hidden = true;
-  check.textContent = 'Проверить все письма';
-  check.onclick = () => {
-    check.hidden = true;
-    let right = 0;
-    const cards = [...container.children];
-    items.forEach((item, i) => {
-      const card = cards[i];
-      card.classList.add('sort-item-judged');
-      const rightBucket = item.bucket;
-      const correctLabel = labels[rightBucket];
-      card.querySelectorAll('.sort-btn').forEach((b) => {
-        b.classList.toggle('right', b.dataset.bucket === rightBucket);
-        b.classList.toggle('miss', b.dataset.bucket === item.picked && item.picked !== rightBucket);
-      });
-      const ok = item.picked === rightBucket;
-      if (ok) right += 1;
-      const fb = document.createElement('p');
-      fb.className = 'si-fb';
-      fb.innerHTML = `${ok ? '✅ Верно.' : `❌ Правильно — «${correctLabel.label}».`} ${item.feedback}`;
-      card.appendChild(fb);
-    });
-
-    const allOk = right === items.length;
-    finishTask(allOk, `Верно ${right} из ${items.length}. Читай адрес отправителя, ссылку и тон письма — а не картинку.`, body);
-  };
-}
-
-/* ── завершение задания ── */
-function finishTask(isCorrect, feedbackText, scope) {
-  const task = currentTask();
-  const isBoss = session.chapter.boss;
-
+function finishTask(isCorrect, feedbackText) {
+  const isBoss = Boolean(session.chapter.boss);
   const fb = $('#task-feedback');
   fb.hidden = false;
   fb.className = `task-feedback ${isCorrect ? 'good' : 'bad'}`;
-  $('#fb-title').textContent = isCorrect
-    ? (isBoss ? 'Лис отступает!' : 'Верно!')
-    : 'Не совсем';
+  $('#fb-icon').textContent = isCorrect ? '✓' : '!';
+  $('#fb-title').textContent = isCorrect ? (isBoss ? 'Лис отступает!' : 'Верно!') : 'Не совсем';
   $('#fb-text').textContent = feedbackText || '';
 
   if (isCorrect) {
+    audio.ok();
     session.correct += 1;
     const pts = isBoss ? 150 : 100;
     session.score += pts;
     toast(`+${pts} очков`);
-  } else if (isBoss) {
-    session.lives -= 1;
+  } else {
+    audio.bad();
+    if (isBoss) session.lives -= 1;
   }
-
   setHud({ score: session.score, lives: session.lives });
 
   const next = $('#btn-next');
@@ -558,19 +795,15 @@ function finishTask(isCorrect, feedbackText, scope) {
   }
 
   const last = session.index === session.chapter.tasks.length - 1;
-  next.textContent = last ? 'Итоги главы →' : 'Дальше →';
+  next.textContent = last ? 'Итоги миссии →' : 'Дальше →';
   next.onclick = () => {
-    if (last) {
-      finishChapter(true);
-    } else {
-      session.index += 1;
-      renderTask();
-    }
+    if (last) finishChapter(true);
+    else { session.index += 1; renderTask(); }
   };
 }
 
 /* ============================================================
-   Итог главы
+   Итог и финал
    ============================================================ */
 
 function finishChapter(success) {
@@ -586,29 +819,18 @@ function finishChapter(success) {
   }
 
   hud.hidden = true;
-  const card = $('.result-card');
-  const icon = $('#result-icon');
-  const title = $('#result-title');
-  const sub = $('#result-sub');
+  const perfect = session.correct === total;
 
-  if (success) {
-    const perfect = session.correct === total;
-    icon.textContent = perfect ? '🏆' : ch.boss ? '🛡️' : '🔑';
-    title.textContent = perfect
-      ? 'Идеально пройдено!'
-      : ch.boss
-        ? 'Лис-Фишер обезврежен!'
-        : 'Глава пройдена!';
-    sub.textContent = ch.boss
-      ? 'Ты выдержал финальную проверку и получил «Щит знаний».'
-      : perfect
-        ? 'Все ответы верные. Ослик Иа поправляет очки от гордости.'
-        : 'Неплохо! Можно вернуться и пройти главу без ошибок.';
-  } else {
-    icon.textContent = '🦊';
-    title.textContent = 'Лис-Фишер оказался хитрее';
-    sub.textContent = 'Три ошибки — и он снова в сети. Повтори главы и попробуй ещё раз: теперь ты знаешь, где ловушки.';
-  }
+  $('#result-img').src = success ? IMG.heroHappy : IMG.villain;
+  $('#result-icon').textContent = success ? (perfect ? '🏆' : ch.boss ? '🛡️' : '🔑') : '🦊';
+  $('#result-title').textContent = success
+    ? (perfect ? 'Идеально!' : ch.boss ? 'Лис обезврежен!' : 'Миссия пройдена!')
+    : 'Лис оказался хитрее';
+  $('#result-sub').textContent = success
+    ? (ch.boss ? 'Ты выдержал финальную проверку и получил щит знаний.'
+      : perfect ? 'Ни одной ошибки. Иа поправляет очки от гордости.'
+        : 'Неплохо! Можно вернуться и пройти без ошибок.')
+    : 'Три ошибки — и лис снова в сети. Повтори миссии и попробуй снова: теперь ты знаешь ловушки.';
 
   $('#rs-correct').textContent = session.correct;
   $('#rs-total').textContent = total;
@@ -616,7 +838,7 @@ function finishChapter(success) {
 
   const tipIndex = (ch.number - 1 + TIPS.length) % TIPS.length;
   $('#result-tip-text').textContent = ch.boss
-    ? 'Главный щит — привычка: проверять адрес, никому не давать коды и рассказывать взрослым о странных ситуациях.'
+    ? 'Главный щит — привычка: проверять адрес, никому не давать коды и говорить взрослым о странном.'
     : TIPS[tipIndex];
 
   const nextBtn = $('#btn-result-next');
@@ -637,25 +859,15 @@ function finishChapter(success) {
   show('result');
 }
 
-/* ============================================================
-   Финал
-   ============================================================ */
-
 function renderFinal() {
   hud.hidden = true;
   const score = state.totalScore;
   $('#final-score').textContent = score;
-
-  const rank = score >= 2000 ? 'Хранитель цифровой норы'
+  $('#final-rank').textContent = score >= 2000 ? 'Хранитель цифровой безопасности'
     : score >= 1500 ? 'Опытный защитник'
       : score >= 900 ? 'Внимательный ученик'
         : 'Начинающий страж';
-
-  $('#final-rank').textContent = rank;
-
-  const tips = $('#final-tips');
-  tips.innerHTML = TIPS.map((t) => `<div><span>✓</span><p style="margin:0">${t}</p></div>`).join('');
-
+  $('#final-tips').innerHTML = TIPS.map((t) => `<div><span>✓</span><p style="margin:0">${t}</p></div>`).join('');
   show('final');
 }
 
@@ -664,25 +876,13 @@ function renderFinal() {
    ============================================================ */
 
 $('#btn-start').addEventListener('click', () => {
-  const started = Object.keys(state.progress).length > 0;
-  if (started && !confirm('Начать заново? Текущий прогресс сохранится, но игра начнётся с карты.')) {
-    return;
-  }
+  if (Object.keys(state.progress).length && !confirm('Начать заново? Прогресс сохранится, игра вернётся к карте миссий.')) return;
   renderMap();
 });
-
 $('#btn-continue').addEventListener('click', renderMap);
-
-$('#btn-home').addEventListener('click', () => {
-  session = null;
-  renderMap();
-});
-
+$('#btn-home').addEventListener('click', () => { session = null; renderMap(); });
 $('#btn-story-next').addEventListener('click', nextStoryLine);
-$('#btn-story-skip').addEventListener('click', () => {
-  session.index = 0;
-  renderTask();
-});
+$('#btn-story-skip').addEventListener('click', () => { if (session) renderTask(); });
 
 $('#btn-reset').addEventListener('click', () => {
   if (!confirm('Сбросить весь прогресс игры?')) return;
@@ -697,14 +897,20 @@ $('#btn-final-again').addEventListener('click', () => {
   saveState();
   renderMap();
 });
-
 $('#btn-final-map').addEventListener('click', renderMap);
 
-// клавиатура: 1–4 выбирают ответ, Enter — дальше
+$('#btn-sound').addEventListener('click', () => {
+  audio.on = !audio.on;
+  localStorage.setItem('ia-sound', audio.on ? 'on' : 'off');
+  soundToggleUI();
+  if (audio.on) audio.click();
+});
+
+/* клавиатура */
 document.addEventListener('keydown', (e) => {
   if (!screens.task.hidden) {
     if (/^[1-9]$/.test(e.key)) {
-      const opts = document.querySelectorAll('#task-body .options > .option');
+      const opts = $$('#task-body .options > .option, #task-body .reply');
       const i = Number(e.key) - 1;
       if (opts[i] && !opts[i].classList.contains('locked')) opts[i].click();
     }
@@ -720,4 +926,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* старт */
+$('#cover-school').textContent = SCHOOL;
+soundToggleUI();
+$('#foot-school').textContent = SCHOOL;
 renderCover();
