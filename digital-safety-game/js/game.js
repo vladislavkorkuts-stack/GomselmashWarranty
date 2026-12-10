@@ -6,18 +6,29 @@ import { SPRITE, icon, portrait, scene } from './assets.js';
    ============================================================ */
 
 const STORE_KEY = 'ia-safety-v2';
+
+/* localStorage может быть недоступен (например, при открытии файла напрямую
+   или в приватном режиме) — тогда игра просто не сохраняет прогресс. */
+const storage = {
+  get(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* недоступно — молча пропускаем */ }
+  },
+};
 const defaultState = () => ({ progress: {}, totalScore: 0 });
 
 let state = loadState();
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORE_KEY);
+    const raw = storage.get(STORE_KEY);
     return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
   } catch { return defaultState(); }
 }
 function saveState() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* приватный режим */ }
+  storage.set(STORE_KEY, JSON.stringify(state));
 }
 
 const isDone = (id) => Boolean(state.progress[id]?.done);
@@ -89,7 +100,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const audio = {
   ctx: null,
-  on: localStorage.getItem('ia-sound') !== 'off',
+  on: storage.get('ia-sound') !== 'off',
   ensure() {
     if (!this.on) return null;
     try {
@@ -912,7 +923,7 @@ $('#btn-final-map').addEventListener('click', renderMap);
 
 $('#btn-sound').addEventListener('click', () => {
   audio.on = !audio.on;
-  localStorage.setItem('ia-sound', audio.on ? 'on' : 'off');
+  storage.set('ia-sound', audio.on ? 'on' : 'off');
   soundToggleUI();
   if (audio.on) audio.click();
 });
