@@ -2,6 +2,16 @@
 // ГУО «Средняя школа №67 г. Гомеля»
 
 export const SCHOOL = 'ГУО «Средняя школа №67 г. Гомеля»';
+
+export const IMG = {
+  hero: 'assets/hero.webp',
+  heroHappy: 'assets/hero-happy.webp',
+  villain: 'assets/villain.webp',
+  school: 'assets/scene-school.webp',
+  victory: 'assets/scene-victory.webp',
+  chat: 'assets/scene-chat.webp',
+  boss: 'assets/scene-boss.webp',
+};
 export const GAME_TITLE = 'Ослик Иа в очках';
 export const GAME_SUB = 'и цифровая безопасность';
 
@@ -12,7 +22,7 @@ export const CHAPTERS = [
     number: 1,
     title: 'Ключ от норы',
     subtitle: 'Пароли и защита аккаунта',
-    scene: 'passwords',
+    scene: 'assets/scene-passwords.webp',
     accent: 'mint',
     icon: 'key',
     story: [
@@ -73,7 +83,7 @@ export const CHAPTERS = [
     number: 2,
     title: 'Письмо на крючке',
     subtitle: 'Фишинг и подозрительные ссылки',
-    scene: 'phishing',
+    scene: 'assets/scene-phishing.webp',
     accent: 'lilac',
     icon: 'envelope',
     story: [
@@ -149,7 +159,7 @@ export const CHAPTERS = [
     number: 3,
     title: 'Слишком много о себе',
     subtitle: 'Личные данные и приватность',
-    scene: 'privacy',
+    scene: 'assets/scene-privacy.webp',
     accent: 'sky',
     icon: 'shield',
     story: [
@@ -208,7 +218,7 @@ export const CHAPTERS = [
     number: 4,
     title: 'Звонок из «банка»',
     subtitle: 'Мошенничество и деньги',
-    scene: 'scam',
+    scene: 'assets/scene-scam.webp',
     accent: 'peach',
     icon: 'phone',
     story: [
@@ -273,7 +283,7 @@ export const CHAPTERS = [
     number: 5,
     title: 'Тролль в комментариях',
     subtitle: 'Травля в сети и цифровая этика',
-    scene: 'bullying',
+    scene: 'assets/scene-bullying.webp',
     accent: 'rose',
     icon: 'chat',
     story: [
@@ -328,7 +338,7 @@ export const CHAPTERS = [
     number: 6,
     title: 'Экзамен Лиса-Фишера',
     subtitle: 'Финальная проверка',
-    scene: 'boss',
+    scene: 'assets/scene-boss.webp',
     accent: 'violet',
     icon: 'swords',
     boss: true,

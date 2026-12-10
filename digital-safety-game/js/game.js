@@ -1,5 +1,5 @@
-import { CHAPTERS, TIPS, SCHOOL } from './data.js';
-import { SPRITE, icon, mascot, fox, portrait, scene } from './assets.js';
+import { CHAPTERS, TIPS, SCHOOL, IMG } from './data.js';
+import { SPRITE, icon, portrait, scene } from './assets.js';
 
 /* ============================================================
    Состояние и прогресс
@@ -174,8 +174,8 @@ function renderMap() {
     const status = done ? 'пройдено' : unlocked ? (ch.boss ? 'финал' : 'открыто') : 'закрыто';
     card.innerHTML = `
       <div class="map-thumb">
-        <div class="map-art">${scene(ch.scene)}</div>
-        <span class="mc-num">${ch.boss ? fox({ cls: 'mc-fox' }) : ch.number}</span>
+        <div class="map-art">${scene(ch.scene, ch.title)}</div>
+        <span class="mc-num">${ch.boss ? '<img src="' + IMG.villain + '" alt="" class="mc-fox">' : ch.number}</span>
         <span class="mc-status">${done ? icon('check', 'status-ico') + 'пройдено' : unlocked ? status : icon('lock', 'status-ico') + 'закрыто'}</span>
         ${unlocked ? '' : '<div class="lock-overlay"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lock"/></svg></div>'}
       </div>
@@ -240,12 +240,12 @@ function renderStoryLine() {
   $('.story-card').classList.toggle('is-villain', villain);
   const portraitEl = $('#story-portrait');
   portraitEl.classList.toggle('villain', villain);
-  portraitEl.innerHTML = villain ? fox() : portrait('hero', faceBySpeaker(line));
+  portraitEl.innerHTML = villain ? portrait(IMG.villain, line.speaker) : portrait(IMG.hero, line.speaker);
 
   const art = $('#story-art');
   if (art.dataset.scene !== ch.scene) {
     art.dataset.scene = ch.scene;
-    art.innerHTML = scene(ch.scene);
+    art.innerHTML = scene(ch.scene, ch.title);
   }
 
   $('#story-speaker').textContent = line.speaker;
@@ -409,6 +409,7 @@ function buildInbox(task, body) {
         mail.classList.add('open');
         mail.querySelector('.mail-more').hidden = false;
         mail.querySelector('.mail-avatar').innerHTML = icon(right ? 'check' : 'cross');
+        mail.classList.toggle('err', !right);
 
         judged.set(idx, right);
         const check = $('#btn-check');
@@ -436,7 +437,9 @@ function buildInbox(task, body) {
 function buildChat(task, body) {
   const phone = document.createElement('div');
   phone.className = 'phone';
-  const av = task.contact.avatar === 'villain' ? fox() : mascot({ face: 'worried' });
+  const av = task.contact.avatar === 'villain'
+    ? `<img src="${IMG.villain}" alt="">`
+    : `<img src="${IMG.hero}" alt="">`;
 
   phone.innerHTML = `
     <div class="phone-screen">
@@ -586,7 +589,7 @@ function buildAudit(task, body) {
   profile.className = 'profile';
   profile.innerHTML = `
     <div class="profile-cover">
-      <div class="profile-av">${portrait('hero')}</div>
+      <div class="profile-av"><img src="${IMG.hero}" alt="Ослик Иа"></div>
     </div>
     <div class="profile-name"><b>Ослик Иа</b><span>открытый профиль · видят все</span></div>
     <div class="profile-grid"></div>`;
@@ -825,7 +828,9 @@ function finishChapter(success) {
   hud.hidden = true;
   const perfect = session.correct === total;
 
-  $('#result-art').innerHTML = success ? portrait('hero', perfect ? 'happy' : 'neutral') : fox();
+  $('#result-art').innerHTML = success
+    ? `<img src="${IMG.heroHappy}" alt="Ослик Иа">`
+    : `<img src="${IMG.villain}" alt="Лис-Фишер">`;
   $('#result-icon').innerHTML = success ? icon(perfect ? 'trophy' : ch.boss ? 'shield' : 'key') : icon('bug');
   $('#result-title').textContent = success
     ? (perfect ? 'Идеально!' : ch.boss ? 'Лис обезврежен!' : 'Миссия пройдена!')
@@ -866,7 +871,7 @@ function finishChapter(success) {
 
 function renderFinal() {
   hud.hidden = true;
-  $('#final-scene').innerHTML = scene('victory');
+  $('#final-scene').innerHTML = scene(IMG.victory, 'Победа над Лисом-Фишером');
   const score = state.totalScore;
   $('#final-score').textContent = score;
   $('#final-rank').textContent = score >= 2000 ? 'Хранитель цифровой безопасности'
@@ -933,8 +938,8 @@ document.addEventListener('keydown', (e) => {
 
 /* старт */
 document.body.insertAdjacentHTML('afterbegin', SPRITE);
-$('#cover-scene').innerHTML = scene('school');
-$('#cover-avatar').innerHTML = mascot({ face: 'happy' });
+$('#cover-scene').innerHTML = scene(IMG.school, 'Ослик Иа в очках возле школы');
+$('#cover-avatar').innerHTML = portrait(IMG.heroHappy, 'Ослик Иа');
 $('#story-art').hidden = false;
 $('#cover-school').textContent = SCHOOL;
 soundToggleUI();
