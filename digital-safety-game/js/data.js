@@ -1,9 +1,9 @@
 // Содержимое игры «Ослик Иа и цифровая безопасность»
 // ГУО «Средняя школа №67 г. Гомеля»
 
-export const SCHOOL = 'ГУО «Средняя школа №67 г. Гомеля»';
+const SCHOOL = 'ГУО «Средняя школа №67 г. Гомеля»';
 
-export const IMG = {
+const IMG = {
   hero: 'assets/hero.webp',
   heroHappy: 'assets/hero-happy.webp',
   villain: 'assets/villain.webp',
@@ -12,10 +12,10 @@ export const IMG = {
   chat: 'assets/scene-chat.webp',
   boss: 'assets/scene-boss.webp',
 };
-export const GAME_TITLE = 'Ослик Иа в очках';
-export const GAME_SUB = 'и цифровая безопасность';
+const GAME_TITLE = 'Ослик Иа в очках';
+const GAME_SUB = 'и цифровая безопасность';
 
-export const CHAPTERS = [
+const CHAPTERS = [
   /* ───────────────────────────── 1 ───────────────────────────── */
   {
     id: 'passwords',
@@ -393,7 +393,7 @@ export const CHAPTERS = [
   },
 ];
 
-export const TIPS = [
+const TIPS = [
   'Пароль длиннее 12 символов и свой у каждого сайта.',
   '2FA спасает даже тогда, когда пароль уже украли.',
   'Проверяй домен, а не картинку в письме.',
@@ -401,3 +401,6 @@ export const TIPS = [
   'Не публикуй адрес, документы и геометку в реальном времени.',
   'Про травлю рассказывай взрослым — это защита, а не жалоба.',
 ];
+
+window.IA = window.IA || {};
+window.IA.data = { CHAPTERS, TIPS, SCHOOL, IMG, GAME_TITLE, GAME_SUB };

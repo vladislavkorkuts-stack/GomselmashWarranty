@@ -71,7 +71,7 @@ const iconSymbols = Object.entries(ICONS)
   .map(([name, body]) => `<symbol id="ic-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</symbol>`)
   .join('');
 
-export const SPRITE = `
+const SPRITE = `
 <svg id="svg-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
   <defs>
     ${iconSymbols}
@@ -85,13 +85,17 @@ export const SPRITE = `
  * @param {string} name имя символа
  * @param {string} cls дополнительные классы
  */
-export const icon = (name, cls = '') =>
+const icon = (name, cls = '') =>
   `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-${name}"/></svg>`;
 
 /** Картинка сцены (сгенерированная иллюстрация) */
-export const scene = (src, alt = '') =>
-  `<img class="scene-img" src="${src}" alt="${alt}" loading="lazy" decoding="async">`;
+const scene = (src, alt = '') =>
+  `<img class="scene-img" src="${src}" alt="${alt}" decoding="async">`;
 
 /** Круглый портрет персонажа на картинке */
-export const portrait = (src, alt = '', cls = '') =>
-  `<img class="portrait-img ${cls}" src="${src}" alt="${alt}" loading="lazy" decoding="async">`;
+const portrait = (src, alt = '', cls = '') =>
+  `<img class="portrait-img ${cls}" src="${src}" alt="${alt}" decoding="async">`;
+
+/* интерфейс модуля для остальных скриптов */
+window.IA = window.IA || {};
+window.IA.assets = { SPRITE, icon, scene, portrait };

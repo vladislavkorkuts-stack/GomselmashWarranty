@@ -1,5 +1,10 @@
-import { CHAPTERS, TIPS, SCHOOL, IMG } from './data.js';
-import { SPRITE, icon, portrait, scene } from './assets.js';
+/* Подключается обычным <script> (без ES-модулей), чтобы игра работала
+   и на статическом хостинге, и при открытии файла напрямую. */
+(function () {
+'use strict';
+
+const { CHAPTERS, TIPS, SCHOOL, IMG } = window.IA.data;
+const { SPRITE, icon, portrait, scene } = window.IA.assets;
 
 /* ============================================================
    Состояние и прогресс
@@ -956,3 +961,6 @@ $('#cover-school').textContent = SCHOOL;
 soundToggleUI();
 $('#foot-school').textContent = SCHOOL;
 renderCover();
+
+/* закрываем IIFE */
+})();

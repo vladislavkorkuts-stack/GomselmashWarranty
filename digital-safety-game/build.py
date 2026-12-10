@@ -55,12 +55,12 @@ def main() -> None:
     data_js = read(ROOT / 'js/data.js')
     game_js = read(ROOT / 'js/game.js')
 
-    assets_js = re.sub(r'^export const ', 'const ', assets_js, flags=re.M)
-    data_js = re.sub(r'^export const ', 'const ', data_js, flags=re.M)
-    game_js = re.sub(r"^import .*?;\n", '', game_js, flags=re.M | re.S)
-
-    bundle = '(function () {\n"use strict";\n' + assets_js + '\n' + data_js + '\n' + game_js + '\n})();\n'
-    html = html.replace('<script type="module" src="js/game.js"></script>', f'<script>\n{bundle}</script>')
+    bundle = assets_js + '\n' + data_js + '\n' + game_js
+    html = re.sub(
+        r'<script src="js/assets\.js"></script>\s*<script src="js/data\.js"></script>\s*<script src="js/game\.js"></script>',
+        '<script>\n' + bundle.replace('\\', '\\\\') + '\n</script>',
+        html,
+    )
 
     # 4. картинки внутрь файла
     for img in (ROOT / 'assets').glob('*.webp'):
