@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ослик Иа и Цифровая Безопасность</title>
+<meta name="description" content="Образовательная игра по цифровой безопасности: пароли, фишинг, приватность, мошенничество и травля в сети.">
+<meta name="theme-color" content="#eef7f1">
+<link rel="icon" href="assets/hero.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="sky" aria-hidden="true">
+  <span class="blob blob-1"></span>
+  <span class="blob blob-2"></span>
+  <span class="blob blob-3"></span>
+  <div class="floaters">
+    <span style="--x:6%;  --d:0s;   --s:22px">🔑</span>
+    <span style="--x:18%; --d:2.4s; --s:16px">🛡️</span>
+    <span style="--x:31%; --d:1.2s; --s:20px">💬</span>
+    <span style="--x:47%; --d:3.6s; --s:14px">🎣</span>
+    <span style="--x:62%; --d:.8s;  --s:18px">📱</span>
+    <span style="--x:76%; --d:2.9s; --s:24px">🔒</span>
+    <span style="--x:88%; --d:1.8s; --s:16px">👓</span>
+  </div>
+</div>
+
+<header class="hud" id="hud" hidden>
+  <button class="hud-btn" id="btn-home" title="В меню" aria-label="В меню">⌂</button>
+  <div class="hud-progress">
+    <div class="hud-chapter" id="hud-chapter">Глава 1</div>
+    <div class="hud-track"><div class="hud-fill" id="hud-fill"></div></div>
+  </div>
+  <div class="hud-stats">
+    <span class="hud-pill" id="hud-score" title="Очки">★ 0</span>
+    <span class="hud-pill" id="hud-lives" title="Жизни">❤❤❤</span>
+  </div>
+</header>
+
+<main id="app" class="app">
+
+  <!-- ═══════════════ ЭКРАН: ЗАСТАВКА ═══════════════ -->
+  <section class="screen cover" id="screen-cover">
+    <div class="cover-art">
+      <div class="cover-ring"></div>
+      <img src="assets/hero.png" alt="Ослик Иа в очках" class="cover-hero">
+      <span class="cover-badge">Образовательная игра</span>
+    </div>
+    <div class="cover-text">
+      <p class="eyebrow">Гомельский государственный аграрно-экономический колледж</p>
+      <h1>Ослик&nbsp;Иа<br><span>и цифровая безопасность</span></h1>
+      <p class="lead">
+        Шесть коротких миссий о паролях, фишинге, личных данных,
+        мошенниках и травле в сети. Иа уже надел очки — осталось собрать ключи.
+      </p>
+      <div class="cover-actions">
+        <button class="btn btn-primary btn-lg" id="btn-start">Начать игру →</button>
+        <button class="btn btn-ghost" id="btn-continue" hidden>Продолжить</button>
+      </div>
+      <ul class="cover-meta">
+        <li><b>6</b> глав</li>
+        <li><b>~10</b> минут</li>
+        <li><b>12+</b> лет</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ЭКРАН: КАРТА ГЛАВ ═══════════════ -->
+  <section class="screen map-screen" id="screen-map" hidden>
+    <div class="section-head">
+      <h2>Карта цифровой безопасности</h2>
+      <p>Проходи главы по порядку или возвращайся в пройденные. Босс открывается после всех пяти глав.</p>
+    </div>
+    <div class="map-grid" id="map-grid"></div>
+    <div class="map-foot">
+      <div class="shield-meter">
+        <span>Щит знаний</span>
+        <div class="shield-track"><div class="shield-fill" id="shield-fill"></div></div>
+        <b id="shield-label">0%</b>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btn-reset">Сбросить прогресс</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ЭКРАН: ИСТОРИЯ ═══════════════ -->
+  <section class="screen story-screen" id="screen-story" hidden>
+    <div class="story-card">
+      <div class="story-portrait" id="story-portrait"></div>
+      <div class="story-body">
+        <p class="story-speaker" id="story-speaker"></p>
+        <p class="story-text" id="story-text"></p>
+        <div class="story-actions">
+          <button class="btn btn-primary" id="btn-story-next">Дальше →</button>
+          <button class="btn btn-ghost btn-sm" id="btn-story-skip">Пропустить</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ЭКРАН: ЗАДАНИЕ ═══════════════ -->
+  <section class="screen task-screen" id="screen-task" hidden>
+    <div class="task-wrap">
+      <div class="task-top">
+        <span class="task-count" id="task-count"></span>
+        <span class="task-type" id="task-type"></span>
+      </div>
+      <h3 class="task-title" id="task-title"></h3>
+      <div class="task-body" id="task-body"></div>
+      <div class="task-feedback" id="task-feedback" hidden>
+        <p class="fb-title" id="fb-title"></p>
+        <p class="fb-text" id="fb-text"></p>
+      </div>
+      <div class="task-actions">
+        <button class="btn btn-primary" id="btn-check" hidden>Проверить</button>
+        <button class="btn btn-primary" id="btn-next" hidden>Дальше →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ЭКРАН: ИТОГ ГЛАВЫ ═══════════════ -->
+  <section class="screen result-screen" id="screen-result" hidden>
+    <div class="result-card">
+      <div class="result-icon" id="result-icon">🏅</div>
+      <h2 id="result-title">Глава пройдена!</h2>
+      <p class="result-sub" id="result-sub"></p>
+      <div class="result-stats">
+        <div class="rs"><b id="rs-correct">0</b><span>верно</span></div>
+        <div class="rs"><b id="rs-total">0</b><span>всего</span></div>
+        <div class="rs"><b id="rs-score">0</b><span>очков</span></div>
+      </div>
+      <div class="result-tip">
+        <span>💡</span>
+        <p id="result-tip-text"></p>
+      </div>
+      <div class="result-actions">
+        <button class="btn btn-primary" id="btn-result-next">К карте →</button>
+        <button class="btn btn-ghost" id="btn-result-retry">Пройти заново</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ЭКРАН: ФИНАЛ ═══════════════ -->
+  <section class="screen final-screen" id="screen-final" hidden>
+    <div class="final-card">
+      <div class="final-art">
+        <img src="assets/hero.png" alt="Ослик Иа" class="final-hero">
+      </div>
+      <p class="eyebrow">Миссия выполнена</p>
+      <h2>Лис-Фишер обезврежен!</h2>
+      <p class="lead" id="final-text">
+        Ты собрал все ключи и получил «Щит знаний». Теперь цифровая безопасность — твоя привычка,
+        а не страшная сказка.
+      </p>
+      <div class="final-score">
+        <span>Итог:</span> <b id="final-score">0</b> <span>очков</span>
+        <span class="final-rank" id="final-rank"></span>
+      </div>
+      <div class="final-tips" id="final-tips"></div>
+      <div class="final-actions">
+        <button class="btn btn-primary" id="btn-final-again">Пройти снова</button>
+        <button class="btn btn-ghost" id="btn-final-map">К карте</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span>Учебный проект · цифровая грамотность</span>
+  <span class="foot-dot">•</span>
+  <span>Ослик Иа в очках</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
