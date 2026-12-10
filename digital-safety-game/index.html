@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ослик Иа в очках — игра по цифровой безопасности · СШ №67 г. Гомеля</title>
+<meta name="description" content="Интерактивная игра по цифровой безопасности для учащихся: пароли, фишинг, приватность, мошенничество и травля в сети. ГУО «Средняя школа №67 г. Гомеля».">
+<meta name="theme-color" content="#eef7f1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="sky" aria-hidden="true">
+  <span class="blob blob-1"></span>
+  <span class="blob blob-2"></span>
+  <span class="blob blob-3"></span>
+</div>
+
+<header class="hud" id="hud" hidden>
+  <button class="hud-btn" id="btn-home" title="В меню" aria-label="В меню">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-home"/></svg>
+  </button>
+  <div class="hud-progress">
+    <div class="hud-chapter" id="hud-chapter">Миссия 1</div>
+    <div class="hud-track"><div class="hud-fill" id="hud-fill"></div></div>
+  </div>
+  <div class="hud-stats">
+    <span class="hud-pill" id="hud-score"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-star"/></svg><b>0</b></span>
+    <span class="hud-pill" id="hud-lives"></span>
+    <button class="hud-btn sound" id="btn-sound" title="Звук" aria-pressed="true">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-sound-on" id="sound-use"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="app" class="app">
+
+  <!-- ═══════════════ ЗАСТАВКА ═══════════════ -->
+  <section class="screen cover" id="screen-cover">
+    <div class="cover-hero">
+      <div class="cover-scene" id="cover-scene"></div>
+      <div class="cover-avatar" id="cover-avatar"></div>
+      <span class="cover-sticker">цифровые очки</span>
+    </div>
+    <div class="cover-text">
+      <p class="eyebrow" id="cover-school">ГУО «Средняя школа №67 г. Гомеля»</p>
+      <h1>Ослик Иа<br><span>и цифровая безопасность</span></h1>
+      <p class="lead">
+        Шесть миссий в телефоне, почте и соцсетях. Поймай Лиса-Фишера
+        на крючок, собери ключи и получи щит знаний.
+      </p>
+      <div class="cover-actions">
+        <button class="btn btn-primary btn-lg" id="btn-start">Играть<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chevron"/></svg></button>
+        <button class="btn btn-ghost" id="btn-continue" hidden>Продолжить</button>
+      </div>
+      <ul class="cover-meta">
+        <li><b>6</b> миссий</li>
+        <li><b>~10</b> минут</li>
+        <li><b>6+</b> класс</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══════════════ КАРТА ═══════════════ -->
+  <section class="screen map-screen" id="screen-map" hidden>
+    <div class="section-head">
+      <h2>Миссии</h2>
+      <p>Каждая миссия — отдельная сцена. Экзамен Лиса открывается после всех пяти миссий.</p>
+    </div>
+    <div class="map-grid" id="map-grid"></div>
+    <div class="map-foot">
+      <div class="shield-meter">
+        <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-shield"/></svg> Щит знаний</span>
+        <div class="shield-track"><div class="shield-fill" id="shield-fill"></div></div>
+        <b id="shield-label">0%</b>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btn-reset">Сбросить прогресс</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ИСТОРИЯ ═══════════════ -->
+  <section class="screen story-screen" id="screen-story" hidden>
+    <div class="story-card">
+      <div class="story-art" id="story-art"></div>
+      <div class="story-body">
+        <div class="story-portrait" id="story-portrait"></div>
+        <div class="story-bubble">
+          <p class="story-speaker" id="story-speaker"></p>
+          <p class="story-text" id="story-text"></p>
+        </div>
+        <div class="story-actions">
+          <button class="btn btn-primary" id="btn-story-next" aria-label="Следующая реплика">
+            <svg class="ico story-next-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chevron"/></svg>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btn-story-skip">Пропустить диалог</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ЗАДАНИЕ ═══════════════ -->
+  <section class="screen task-screen" id="screen-task" hidden>
+    <div class="task-wrap">
+      <div class="task-top">
+        <span class="task-count" id="task-count"></span>
+        <span class="task-type" id="task-type"></span>
+      </div>
+      <h3 class="task-title" id="task-title"></h3>
+      <p class="task-question" id="task-question"></p>
+      <div class="task-body" id="task-body"></div>
+      <div class="task-feedback" id="task-feedback" hidden>
+        <div class="fb-icon" id="fb-icon"></div>
+        <div>
+          <p class="fb-title" id="fb-title"></p>
+          <p class="fb-text" id="fb-text"></p>
+        </div>
+      </div>
+      <div class="task-actions">
+        <button class="btn btn-primary" id="btn-check" hidden>Проверить</button>
+        <button class="btn btn-primary" id="btn-next" hidden>Дальше</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ИТОГ ГЛАВЫ ═══════════════ -->
+  <section class="screen result-screen" id="screen-result" hidden>
+    <div class="result-card">
+      <div class="result-art" id="result-art"></div>
+      <div class="result-icon" id="result-icon"></div>
+      <h2 id="result-title">Миссия пройдена!</h2>
+      <p class="result-sub" id="result-sub"></p>
+      <div class="result-stats">
+        <div class="rs"><b id="rs-correct">0</b><span>верно</span></div>
+        <div class="rs"><b id="rs-total">0</b><span>всего</span></div>
+        <div class="rs"><b id="rs-score">0</b><span>очков</span></div>
+      </div>
+      <div class="result-tip"><span class="tip-ico"></span><p id="result-tip-text"></p></div>
+      <div class="result-actions">
+        <button class="btn btn-primary" id="btn-result-next">К карте</button>
+        <button class="btn btn-ghost" id="btn-result-retry">Ещё раз</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ФИНАЛ ═══════════════ -->
+  <section class="screen final-screen" id="screen-final" hidden>
+    <div class="final-card">
+      <div class="final-scene" id="final-scene"></div>
+      <p class="eyebrow">Миссия выполнена</p>
+      <h2>Лис-Фишер обезврежен!</h2>
+      <p class="lead">
+        Все ключи собраны, щит знаний получен. Теперь цифровая безопасность —
+        твоя привычка, а не страшная сказка.
+      </p>
+      <div class="final-score">
+        <span>Итог:</span> <b id="final-score">0</b> <span>очков</span>
+        <span class="final-rank" id="final-rank"></span>
+      </div>
+      <div class="final-tips" id="final-tips"></div>
+      <div class="final-actions">
+        <button class="btn btn-primary" id="btn-final-again">Пройти снова</button>
+        <button class="btn btn-ghost" id="btn-final-map">К карте</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span id="foot-school">ГУО «Средняя школа №67 г. Гомеля»</span>
+  <span class="foot-dot">•</span>
+  <span>Ослик Иа в очках · цифровая безопасность</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
