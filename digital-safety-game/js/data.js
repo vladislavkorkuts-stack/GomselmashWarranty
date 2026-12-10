@@ -5,16 +5,6 @@ export const SCHOOL = 'ГУО «Средняя школа №67 г. Гомеля
 export const GAME_TITLE = 'Ослик Иа в очках';
 export const GAME_SUB = 'и цифровая безопасность';
 
-export const IMG = {
-  hero: 'assets/hero.webp',
-  heroHappy: 'assets/hero-happy.webp',
-  villain: 'assets/villain.webp',
-  school: 'assets/scene-school.webp',
-  victory: 'assets/scene-victory.webp',
-  chat: 'assets/scene-chat.webp',
-  boss: 'assets/scene-boss.webp',
-};
-
 export const CHAPTERS = [
   /* ───────────────────────────── 1 ───────────────────────────── */
   {
@@ -22,7 +12,7 @@ export const CHAPTERS = [
     number: 1,
     title: 'Ключ от норы',
     subtitle: 'Пароли и защита аккаунта',
-    scene: 'assets/scene-passwords.webp',
+    scene: 'passwords',
     accent: 'mint',
     icon: 'key',
     story: [
@@ -83,7 +73,7 @@ export const CHAPTERS = [
     number: 2,
     title: 'Письмо на крючке',
     subtitle: 'Фишинг и подозрительные ссылки',
-    scene: 'assets/scene-phishing.webp',
+    scene: 'phishing',
     accent: 'lilac',
     icon: 'envelope',
     story: [
@@ -159,7 +149,7 @@ export const CHAPTERS = [
     number: 3,
     title: 'Слишком много о себе',
     subtitle: 'Личные данные и приватность',
-    scene: 'assets/scene-privacy.webp',
+    scene: 'privacy',
     accent: 'sky',
     icon: 'shield',
     story: [
@@ -218,7 +208,7 @@ export const CHAPTERS = [
     number: 4,
     title: 'Звонок из «банка»',
     subtitle: 'Мошенничество и деньги',
-    scene: 'assets/scene-scam.webp',
+    scene: 'scam',
     accent: 'peach',
     icon: 'phone',
     story: [
@@ -283,7 +273,7 @@ export const CHAPTERS = [
     number: 5,
     title: 'Тролль в комментариях',
     subtitle: 'Травля в сети и цифровая этика',
-    scene: 'assets/scene-bullying.webp',
+    scene: 'bullying',
     accent: 'rose',
     icon: 'chat',
     story: [
@@ -338,7 +328,7 @@ export const CHAPTERS = [
     number: 6,
     title: 'Экзамен Лиса-Фишера',
     subtitle: 'Финальная проверка',
-    scene: 'assets/scene-boss.webp',
+    scene: 'boss',
     accent: 'violet',
     icon: 'swords',
     boss: true,

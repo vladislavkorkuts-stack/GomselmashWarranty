@@ -1,23 +1,5 @@
-import { CHAPTERS, TIPS, IMG, SCHOOL } from './data.js';
-
-/* ============================================================
-   Иконки (эмодзи — рисуются системой, без лишних файлов)
-   ============================================================ */
-
-const ICONS = {
-  lockOpen: '🔓', lock: '🔒', key: '🔑', keyboard: '⌨️', calendar: '📅',
-  oneKey: '🗝️', vault: '🗄️', notes: '📝', cake: '🎂', code: '🔢',
-  shield: '🛡️', question: '❓', phone: '📞', envelope: '✉️', trash: '🗑️',
-  chat: '💬', link: '🔗', camera: '📷', cross: '❌', hourglass: '⏳',
-  house: '🏠', pin: '📍', book: '📚', id: '🪪', cat: '🐱', clock: '⏰',
-  eye: '👁️', person: '👤', people: '👥', ear: '👂', phoneOff: '📵',
-  redial: '🔁', moneyAway: '💸', coin: '🪙', download: '⬇️', forward: '➡️',
-  eyeOff: '🙈', heart: '💚', report: '🚩', block: '⛔', swords: '⚔️',
-  bell: '🔔', star: '⭐', note: '🎵', leaf: '🌿', folder: '📁', spam: '🚫',
-  inboks: '📥', check: '✅', brain: '🧠', eyeGlasses: '👓', target: '🎯',
-};
-
-const icon = (name) => ICONS[name] || '✨';
+import { CHAPTERS, TIPS, SCHOOL } from './data.js';
+import { SPRITE, icon, mascot, fox, portrait, scene } from './assets.js';
 
 /* ============================================================
    Состояние и прогресс
@@ -79,13 +61,14 @@ function setHud({ chapter, step, total, score, lives } = {}) {
   hud.hidden = false;
   if (chapter != null) $('#hud-chapter').textContent = chapter;
   if (step != null && total) $('#hud-fill').style.width = `${(step / total) * 100}%`;
-  if (score != null) $('#hud-score').textContent = `★ ${score}`;
+  if (score != null) $('#hud-score').innerHTML = `${icon('star')}<b>${score}</b>`;
   const livesEl = $('#hud-lives');
   if (lives == null) {
     livesEl.hidden = true;
   } else {
     livesEl.hidden = false;
-    livesEl.textContent = '❤'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives));
+    livesEl.innerHTML = Array.from({ length: 3 }, (_, i) =>
+      icon('heart', i < lives ? 'life on' : 'life')).join('');
   }
 }
 
@@ -139,7 +122,7 @@ const audio = {
 function soundToggleUI() {
   const btn = $('#btn-sound');
   if (!btn) return;
-  btn.textContent = audio.on ? '🔊' : '🔇';
+  btn.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-${audio.on ? 'sound-on' : 'sound-off'}"/></svg>`;
   btn.setAttribute('aria-pressed', String(audio.on));
   btn.title = audio.on ? 'Выключить звук' : 'Включить звук';
 }
@@ -164,7 +147,7 @@ function accentVars(accent) {
 function renderCover() {
   const started = Object.keys(state.progress).length > 0;
   $('#btn-continue').hidden = !started;
-  $('#btn-start').textContent = started ? 'Начать заново →' : 'Играть →';
+  $('#btn-start').innerHTML = `${started ? 'Начать заново' : 'Играть'}${icon('chevron', 'btn-chev')}`;
   hud.hidden = true;
   show('cover');
 }
@@ -188,13 +171,13 @@ function renderMap() {
     card.disabled = !unlocked;
     card.setAttribute('aria-label', `${ch.title}. ${done ? 'Пройдено' : unlocked ? 'Открыто' : 'Закрыто'}`);
 
-    const status = done ? '✓ пройдено' : unlocked ? (ch.boss ? 'финал' : 'открыто') : 'закрыто';
+    const status = done ? 'пройдено' : unlocked ? (ch.boss ? 'финал' : 'открыто') : 'закрыто';
     card.innerHTML = `
       <div class="map-thumb">
-        <img src="${ch.scene}" alt="">
-        <span class="mc-num">${ch.boss ? '🦊' : ch.number}</span>
-        <span class="mc-status">${status}</span>
-        ${unlocked ? '' : '<div class="lock-overlay">🔒</div>'}
+        <div class="map-art">${scene(ch.scene)}</div>
+        <span class="mc-num">${ch.boss ? fox({ cls: 'mc-fox' }) : ch.number}</span>
+        <span class="mc-status">${done ? icon('check', 'status-ico') + 'пройдено' : unlocked ? status : icon('lock', 'status-ico') + 'закрыто'}</span>
+        ${unlocked ? '' : '<div class="lock-overlay"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lock"/></svg></div>'}
       </div>
       <div class="map-body">
         <h3>${ch.title}</h3>
@@ -226,7 +209,7 @@ function startChapter(index) {
   session = { chapterIndex: index, chapter: ch, index: 0, correct: 0, score: 0, lives: ch.boss ? 3 : null };
   storyIdx = 0;
   storyChapter = ch;
-  $('#story-scene').src = ch.scene;
+  resetStoryArt();
   show('story');
   setHud({
     chapter: `${ch.boss ? 'Финал' : `Миссия ${ch.number}`} · ${ch.title}`,
@@ -235,15 +218,35 @@ function startChapter(index) {
   renderStoryLine();
 }
 
+function resetStoryArt() {
+  const art = $('#story-art');
+  art.dataset.scene = '';
+  art.innerHTML = '';
+}
+
+function faceBySpeaker(line) {
+  const t = line.text;
+  if (/😢|обид|груст|смешн/.test(t)) return 'sad';
+  if (/\?/.test(t)) return 'worried';
+  if (/!/.test(t)) return 'happy';
+  return 'neutral';
+}
+
 function renderStoryLine() {
   const ch = storyChapter;
   const line = ch.story[storyIdx];
   const villain = line.speaker.includes('Лис');
 
   $('.story-card').classList.toggle('is-villain', villain);
-  const portrait = $('#story-portrait');
-  portrait.classList.toggle('villain', villain);
-  portrait.innerHTML = `<img src="${villain ? IMG.villain : IMG.hero}" alt="${line.speaker}">`;
+  const portraitEl = $('#story-portrait');
+  portraitEl.classList.toggle('villain', villain);
+  portraitEl.innerHTML = villain ? fox() : portrait('hero', faceBySpeaker(line));
+
+  const art = $('#story-art');
+  if (art.dataset.scene !== ch.scene) {
+    art.dataset.scene = ch.scene;
+    art.innerHTML = scene(ch.scene);
+  }
 
   $('#story-speaker').textContent = line.speaker;
   const textEl = $('#story-text');
@@ -252,7 +255,11 @@ function renderStoryLine() {
   void textEl.offsetWidth;
   textEl.style.animation = 'fadeUp .3s both';
 
-  $('#btn-story-next').textContent = storyIdx === ch.story.length - 1 ? 'К заданию →' : 'Дальше →';
+  const nextBtn = $('#btn-story-next');
+  const last = storyIdx === ch.story.length - 1;
+  nextBtn.innerHTML = icon(last ? 'check' : 'chevron', 'story-next-ico');
+  nextBtn.setAttribute('aria-label', last ? 'Перейти к заданию' : 'Следующая реплика');
+  nextBtn.title = last ? 'К заданию' : 'Дальше';
 }
 
 function nextStoryLine() {
@@ -317,8 +324,7 @@ function makeOption({ text, iconName, tint, buildIcon }) {
   const ic = document.createElement('span');
   ic.className = 'opt-icon';
   if (tint) ic.style.setProperty('--tint', tint);
-  ic.textContent = buildIcon ? '' : icon(iconName);
-  if (buildIcon) ic.appendChild(buildIcon());
+  ic.innerHTML = icon(iconName || 'sparkle');
   const label = document.createElement('span');
   label.textContent = text;
   btn.append(ic, label);
@@ -356,7 +362,7 @@ function buildInbox(task, body) {
   wrap.innerHTML = `
     <div class="inbox-bar">
       <span class="dots"><i></i><i></i><i></i></span>
-      <span>Входящие Иа</span>
+      <span class="ib-title">${icon('mailbox')} Входящие Иа</span>
       <span class="ib-count">${task.letters.length} писем</span>
     </div>`;
 
@@ -366,17 +372,17 @@ function buildInbox(task, body) {
     const mail = document.createElement('div');
     mail.className = 'mail';
     mail.innerHTML = `
-      <div class="mail-avatar">${letter.phish ? '✉️' : '📄'}</div>
+      <div class="mail-avatar">${icon('envelope')}</div>
       <div class="mail-main">
         <div class="mail-from"><b>${letter.from}</b><span>${letter.email}</span></div>
         <p class="mail-subject">${letter.subject}</p>
         <p class="mail-preview">${letter.body}</p>
         <div class="mail-more" hidden>
           <p class="mail-body">${letter.body}</p>
-          ${letter.link ? `<span class="mail-link">🔗 ${letter.link}</span>` : ''}
+          ${letter.link ? `<span class="mail-link">${icon('link')} ${letter.link}</span>` : ''}
           <div class="mail-state">
-            <button class="judge j-ok" data-v="read" type="button">📖 Можно читать</button>
-            <button class="judge j-spam" data-v="spam" type="button">🎣 В спам</button>
+            <button class="judge j-ok" data-v="read" type="button">${icon('book')} Можно читать</button>
+            <button class="judge j-spam" data-v="spam" type="button">${icon('bug')} В спам</button>
           </div>
         </div>
       </div>`;
@@ -398,11 +404,11 @@ function buildInbox(task, body) {
         mail.querySelector('.mail-state').remove();
         const verdict = document.createElement('div');
         verdict.className = `mail-verdict ${right ? 'good' : 'bad'}`;
-        verdict.innerHTML = `<b>${right ? '✓ Верно' : `✗ Ошибка — это ${letter.phish ? 'фишинг' : 'обычное письмо'}`}</b>${letter.feedback}`;
+        verdict.innerHTML = `<b>${right ? `${icon('check')} Верно` : `${icon('cross')} Ошибка — это ${letter.phish ? 'фишинг' : 'обычное письмо'}`}</b>${letter.feedback}`;
         mail.querySelector('.mail-more').appendChild(verdict);
         mail.classList.add('open');
         mail.querySelector('.mail-more').hidden = false;
-        mail.querySelector('.mail-avatar').textContent = right ? '✅' : '❌';
+        mail.querySelector('.mail-avatar').innerHTML = icon(right ? 'check' : 'cross');
 
         judged.set(idx, right);
         const check = $('#btn-check');
@@ -419,7 +425,7 @@ function buildInbox(task, body) {
   const check = $('#btn-check');
   check.hidden = true;
   check.disabled = true;
-  check.textContent = 'Проверить почту';
+  check.innerHTML = `Проверить почту${icon('chevron','btn-chev')}`;
   check.onclick = () => {
     const right = [...judged.values()].filter(Boolean).length;
     finishTask(right === task.letters.length, `Разобрано верно ${right} из ${task.letters.length}. Смотри на адрес отправителя, домен ссылки и тон письма.`);
@@ -430,16 +436,14 @@ function buildInbox(task, body) {
 function buildChat(task, body) {
   const phone = document.createElement('div');
   phone.className = 'phone';
-  const av = task.contact.avatar === 'villain'
-    ? `<img src="${IMG.villain}" alt="">`
-    : (task.contact.emoji || '👤');
+  const av = task.contact.avatar === 'villain' ? fox() : mascot({ face: 'worried' });
 
   phone.innerHTML = `
     <div class="phone-screen">
       <div class="phone-head">
         <div class="ph-av">${av}</div>
         <div><b>${task.contact.name}</b><span>${task.contact.sub}</span></div>
-        <span class="ph-signal">📶 🔋</span>
+        <span class="ph-signal">${icon('wifi')}</span>
       </div>
       <div class="chat-thread"></div>
       <div class="chat-replies"></div>
@@ -522,7 +526,7 @@ function buildCall(task, body) {
   const ui = document.createElement('div');
   ui.className = 'call-ui';
   ui.innerHTML = `
-    <div class="call-av">👤</div>
+    <div class="call-av">${icon('person')}</div>
     <div class="call-name">${task.caller}</div>
     <div class="call-sub">${task.callerSub}</div>
     <div class="call-status" id="call-status">входящий вызов…</div>
@@ -547,7 +551,7 @@ function buildCall(task, body) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'call-btn';
-      btn.innerHTML = `<span class="opt-icon">${icon(act.icon)}</span><span>${act.text}</span>`;
+      btn.innerHTML = `<span class="opt-icon call-ico">${icon(act.icon)}</span><span>${act.text}</span>`;
       btn.addEventListener('click', () => {
         if (actions.dataset.locked) return;
         actions.dataset.locked = '1';
@@ -582,7 +586,7 @@ function buildAudit(task, body) {
   profile.className = 'profile';
   profile.innerHTML = `
     <div class="profile-cover">
-      <div class="profile-av"><img src="${IMG.hero}" alt="Ослик Иа"></div>
+      <div class="profile-av">${portrait('hero')}</div>
     </div>
     <div class="profile-name"><b>Ослик Иа</b><span>открытый профиль · видят все</span></div>
     <div class="profile-grid"></div>`;
@@ -618,7 +622,7 @@ function buildAudit(task, body) {
 
   const check = $('#btn-check');
   check.hidden = true;
-  check.textContent = 'Проверить профиль';
+  check.innerHTML = `Проверить профиль${icon('chevron','btn-chev')}`;
   check.onclick = () => {
     grid.dataset.locked = '1';
     let ok = true;
@@ -680,11 +684,11 @@ function buildPassword(task, body) {
   lab.innerHTML = `
     <div class="pw-field">
       <input id="pw-input" type="text" autocomplete="off" spellcheck="false" placeholder="${task.placeholder || ''}" aria-label="Пароль">
-      <button class="pw-eye" type="button" id="pw-eye" title="Показать или скрыть">👁️</button>
+      <button class="pw-eye" type="button" id="pw-eye" title="Показать или скрыть">${icon('eye')}</button>
     </div>
     <ul class="pw-checks"></ul>
     <div class="crack">
-      <span class="cr-ico">⏳</span>
+      <span class="cr-ico">${icon('hourglass')}</span>
       <div class="cr-txt">
         <div class="cr-label">Хакеру понадобится</div>
         <div class="cr-time" id="cr-time">введи пароль</div>
@@ -715,7 +719,7 @@ function buildPassword(task, body) {
 
   eye.addEventListener('click', () => {
     input.type = input.type === 'text' ? 'password' : 'text';
-    eye.textContent = input.type === 'text' ? '👁️' : '🙈';
+    eye.innerHTML = icon(input.type === 'text' ? 'eye' : 'eye-off');
     input.focus();
   });
 
@@ -746,7 +750,7 @@ function buildPassword(task, body) {
   const check = $('#btn-check');
   check.hidden = false;
   check.disabled = true;
-  check.textContent = 'Проверить ключ';
+  check.innerHTML = `Проверить ключ${icon('chevron','btn-chev')}`;
   check.onclick = () => {
     check.hidden = true;
     input.disabled = true;
@@ -769,7 +773,7 @@ function finishTask(isCorrect, feedbackText) {
   const fb = $('#task-feedback');
   fb.hidden = false;
   fb.className = `task-feedback ${isCorrect ? 'good' : 'bad'}`;
-  $('#fb-icon').textContent = isCorrect ? '✓' : '!';
+  $('#fb-icon').innerHTML = icon(isCorrect ? 'check' : 'cross');
   $('#fb-title').textContent = isCorrect ? (isBoss ? 'Лис отступает!' : 'Верно!') : 'Не совсем';
   $('#fb-text').textContent = feedbackText || '';
 
@@ -795,7 +799,7 @@ function finishTask(isCorrect, feedbackText) {
   }
 
   const last = session.index === session.chapter.tasks.length - 1;
-  next.textContent = last ? 'Итоги миссии →' : 'Дальше →';
+  next.innerHTML = `${last ? 'Итоги миссии' : 'Дальше'}${icon('chevron', 'btn-chev')}`;
   next.onclick = () => {
     if (last) finishChapter(true);
     else { session.index += 1; renderTask(); }
@@ -821,8 +825,8 @@ function finishChapter(success) {
   hud.hidden = true;
   const perfect = session.correct === total;
 
-  $('#result-img').src = success ? IMG.heroHappy : IMG.villain;
-  $('#result-icon').textContent = success ? (perfect ? '🏆' : ch.boss ? '🛡️' : '🔑') : '🦊';
+  $('#result-art').innerHTML = success ? portrait('hero', perfect ? 'happy' : 'neutral') : fox();
+  $('#result-icon').innerHTML = success ? icon(perfect ? 'trophy' : ch.boss ? 'shield' : 'key') : icon('bug');
   $('#result-title').textContent = success
     ? (perfect ? 'Идеально!' : ch.boss ? 'Лис обезврежен!' : 'Миссия пройдена!')
     : 'Лис оказался хитрее';
@@ -837,6 +841,7 @@ function finishChapter(success) {
   $('#rs-score').textContent = session.score;
 
   const tipIndex = (ch.number - 1 + TIPS.length) % TIPS.length;
+  document.querySelector('.result-tip .tip-ico').innerHTML = icon('sparkle');
   $('#result-tip-text').textContent = ch.boss
     ? 'Главный щит — привычка: проверять адрес, никому не давать коды и говорить взрослым о странном.'
     : TIPS[tipIndex];
@@ -861,13 +866,14 @@ function finishChapter(success) {
 
 function renderFinal() {
   hud.hidden = true;
+  $('#final-scene').innerHTML = scene('victory');
   const score = state.totalScore;
   $('#final-score').textContent = score;
   $('#final-rank').textContent = score >= 2000 ? 'Хранитель цифровой безопасности'
     : score >= 1500 ? 'Опытный защитник'
       : score >= 900 ? 'Внимательный ученик'
         : 'Начинающий страж';
-  $('#final-tips').innerHTML = TIPS.map((t) => `<div><span>✓</span><p style="margin:0">${t}</p></div>`).join('');
+  $('#final-tips').innerHTML = TIPS.map((t) => `<div><span class="tip-check">${icon('check')}</span><p>${t}</p></div>`).join('');
   show('final');
 }
 
@@ -926,6 +932,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* старт */
+document.body.insertAdjacentHTML('afterbegin', SPRITE);
+$('#cover-scene').innerHTML = scene('school');
+$('#cover-avatar').innerHTML = mascot({ face: 'happy' });
+$('#story-art').hidden = false;
 $('#cover-school').textContent = SCHOOL;
 soundToggleUI();
 $('#foot-school').textContent = SCHOOL;

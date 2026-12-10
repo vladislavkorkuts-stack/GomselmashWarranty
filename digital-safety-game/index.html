@@ -6,7 +6,7 @@
 <title>Ослик Иа в очках — игра по цифровой безопасности · СШ №67 г. Гомеля</title>
 <meta name="description" content="Интерактивная игра по цифровой безопасности для учащихся: пароли, фишинг, приватность, мошенничество и травля в сети. ГУО «Средняя школа №67 г. Гомеля».">
 <meta name="theme-color" content="#eef7f1">
-<link rel="icon" href="assets/hero.webp">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -18,28 +18,22 @@
   <span class="blob blob-1"></span>
   <span class="blob blob-2"></span>
   <span class="blob blob-3"></span>
-  <div class="floaters">
-    <span style="--x:5%;  --d:0s;   --s:22px">🔑</span>
-    <span style="--x:17%; --d:2.4s; --s:16px">🛡️</span>
-    <span style="--x:29%; --d:1.2s; --s:20px">💬</span>
-    <span style="--x:44%; --d:3.6s; --s:14px">🎣</span>
-    <span style="--x:58%; --d:.8s;  --s:18px">📱</span>
-    <span style="--x:71%; --d:2.9s; --s:24px">🔒</span>
-    <span style="--x:84%; --d:1.8s; --s:16px">👓</span>
-    <span style="--x:93%; --d:4.1s; --s:20px">✉️</span>
-  </div>
 </div>
 
 <header class="hud" id="hud" hidden>
-  <button class="hud-btn" id="btn-home" title="В меню" aria-label="В меню">⌂</button>
+  <button class="hud-btn" id="btn-home" title="В меню" aria-label="В меню">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-home"/></svg>
+  </button>
   <div class="hud-progress">
-    <div class="hud-chapter" id="hud-chapter">Глава 1</div>
+    <div class="hud-chapter" id="hud-chapter">Миссия 1</div>
     <div class="hud-track"><div class="hud-fill" id="hud-fill"></div></div>
   </div>
   <div class="hud-stats">
-    <span class="hud-pill" id="hud-score" title="Очки">★ 0</span>
-    <span class="hud-pill" id="hud-lives" title="Жизни">❤❤❤</span>
-    <button class="hud-btn sound" id="btn-sound" title="Звук" aria-pressed="true">🔊</button>
+    <span class="hud-pill" id="hud-score"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-star"/></svg><b>0</b></span>
+    <span class="hud-pill" id="hud-lives"></span>
+    <button class="hud-btn sound" id="btn-sound" title="Звук" aria-pressed="true">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-sound-on" id="sound-use"/></svg>
+    </button>
   </div>
 </header>
 
@@ -48,10 +42,9 @@
   <!-- ═══════════════ ЗАСТАВКА ═══════════════ -->
   <section class="screen cover" id="screen-cover">
     <div class="cover-hero">
-      <img src="assets/scene-school.webp" alt="Ослик Иа в очках возле школы" class="cover-scene">
-      <img src="assets/hero.webp" alt="Ослик Иа" class="cover-avatar">
-      <span class="cover-sticker">👓 цифровые очки</span>
-      <span class="cover-badge">🎮 интерактивная игра</span>
+      <div class="cover-scene" id="cover-scene"></div>
+      <div class="cover-avatar" id="cover-avatar"></div>
+      <span class="cover-sticker">цифровые очки</span>
     </div>
     <div class="cover-text">
       <p class="eyebrow" id="cover-school">ГУО «Средняя школа №67 г. Гомеля»</p>
@@ -61,7 +54,7 @@
         на крючок, собери ключи и получи щит знаний.
       </p>
       <div class="cover-actions">
-        <button class="btn btn-primary btn-lg" id="btn-start">Играть →</button>
+        <button class="btn btn-primary btn-lg" id="btn-start">Играть<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chevron"/></svg></button>
         <button class="btn btn-ghost" id="btn-continue" hidden>Продолжить</button>
       </div>
       <ul class="cover-meta">
@@ -81,7 +74,7 @@
     <div class="map-grid" id="map-grid"></div>
     <div class="map-foot">
       <div class="shield-meter">
-        <span>🛡 Щит знаний</span>
+        <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-shield"/></svg> Щит знаний</span>
         <div class="shield-track"><div class="shield-fill" id="shield-fill"></div></div>
         <b id="shield-label">0%</b>
       </div>
@@ -92,9 +85,7 @@
   <!-- ═══════════════ ИСТОРИЯ ═══════════════ -->
   <section class="screen story-screen" id="screen-story" hidden>
     <div class="story-card">
-      <div class="story-art">
-        <img id="story-scene" src="assets/scene-school.webp" alt="">
-      </div>
+      <div class="story-art" id="story-art"></div>
       <div class="story-body">
         <div class="story-portrait" id="story-portrait"></div>
         <div class="story-bubble">
@@ -102,8 +93,10 @@
           <p class="story-text" id="story-text"></p>
         </div>
         <div class="story-actions">
-          <button class="btn btn-primary" id="btn-story-next">Дальше →</button>
-          <button class="btn btn-ghost btn-sm" id="btn-story-skip">К заданию</button>
+          <button class="btn btn-primary" id="btn-story-next" aria-label="Следующая реплика">
+            <svg class="ico story-next-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chevron"/></svg>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btn-story-skip">Пропустить диалог</button>
         </div>
       </div>
     </div>
@@ -120,7 +113,7 @@
       <p class="task-question" id="task-question"></p>
       <div class="task-body" id="task-body"></div>
       <div class="task-feedback" id="task-feedback" hidden>
-        <div class="fb-icon" id="fb-icon">✓</div>
+        <div class="fb-icon" id="fb-icon"></div>
         <div>
           <p class="fb-title" id="fb-title"></p>
           <p class="fb-text" id="fb-text"></p>
@@ -128,7 +121,7 @@
       </div>
       <div class="task-actions">
         <button class="btn btn-primary" id="btn-check" hidden>Проверить</button>
-        <button class="btn btn-primary" id="btn-next" hidden>Дальше →</button>
+        <button class="btn btn-primary" id="btn-next" hidden>Дальше</button>
       </div>
     </div>
   </section>
@@ -136,8 +129,8 @@
   <!-- ═══════════════ ИТОГ ГЛАВЫ ═══════════════ -->
   <section class="screen result-screen" id="screen-result" hidden>
     <div class="result-card">
-      <div class="result-art"><img id="result-img" src="assets/hero-happy.webp" alt=""></div>
-      <div class="result-icon" id="result-icon">🏅</div>
+      <div class="result-art" id="result-art"></div>
+      <div class="result-icon" id="result-icon"></div>
       <h2 id="result-title">Миссия пройдена!</h2>
       <p class="result-sub" id="result-sub"></p>
       <div class="result-stats">
@@ -145,9 +138,9 @@
         <div class="rs"><b id="rs-total">0</b><span>всего</span></div>
         <div class="rs"><b id="rs-score">0</b><span>очков</span></div>
       </div>
-      <div class="result-tip"><span>💡</span><p id="result-tip-text"></p></div>
+      <div class="result-tip"><span class="tip-ico"></span><p id="result-tip-text"></p></div>
       <div class="result-actions">
-        <button class="btn btn-primary" id="btn-result-next">К карте →</button>
+        <button class="btn btn-primary" id="btn-result-next">К карте</button>
         <button class="btn btn-ghost" id="btn-result-retry">Ещё раз</button>
       </div>
     </div>
@@ -156,7 +149,7 @@
   <!-- ═══════════════ ФИНАЛ ═══════════════ -->
   <section class="screen final-screen" id="screen-final" hidden>
     <div class="final-card">
-      <img src="assets/scene-victory.webp" alt="Победа" class="final-scene">
+      <div class="final-scene" id="final-scene"></div>
       <p class="eyebrow">Миссия выполнена</p>
       <h2>Лис-Фишер обезврежен!</h2>
       <p class="lead">
